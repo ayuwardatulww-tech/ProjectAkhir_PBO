@@ -131,6 +131,7 @@ public class form_Kelola_Layanan {
                 return false;
             }
         };
+        isiDataDummy();
         tabel = new JTable(model);
         tabel.setAutoResizeMode(JTable.AUTO_RESIZE_OFF); // bisa digeser ke samping
         tabel.setFont(FONT_ISI);
@@ -264,6 +265,22 @@ public class form_Kelola_Layanan {
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    // Data contoh layanan studio foto (urutan: Nama, Harga, Mulai, Durasi, Hasil, Maks, Poin, Publik)
+    static void isiDataDummy() {
+        model.addRow(new Object[]{"Foto Wisuda", "150000", "Tidak", "60", "3", "2",
+            "10 foto edit, 1 cetak 10R", "Ya"});
+        model.addRow(new Object[]{"Foto Prewedding", "1500000", "Ya", "120", "7", "2",
+            "30 foto edit, album 20 halaman", "Ya"});
+        model.addRow(new Object[]{"Pas Foto", "35000", "Tidak", "15", "1", "1",
+            "4 lembar ukuran 3x4", "Ya"});
+        model.addRow(new Object[]{"Foto Keluarga", "350000", "Tidak", "60", "2", "8",
+            "15 foto edit, 1 cetak 12R", "Ya"});
+        model.addRow(new Object[]{"Foto Produk", "500000", "Ya", "90", "3", "",
+            "20 foto edit, latar putih", "Ya"});
+        model.addRow(new Object[]{"Foto Ulang Tahun", "250000", "Tidak", "45", "", "",
+            "", "Tidak"});
     }
 
     // ===== Helper tampilan =====
