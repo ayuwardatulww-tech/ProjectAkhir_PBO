@@ -1,7 +1,6 @@
 package id.ac.polinema.frontend;
 
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -30,6 +29,10 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
 
 public class form_kelola_pelanggan {
 
@@ -228,6 +231,32 @@ public class form_kelola_pelanggan {
         t.setBounds(x, y, w, h);
     }
 
+    // Hanya menerima karakter yang cocok dengan regex, dan maksimal 'maks' karakter
+    private static void batasiInput(JTextField t, String regex, int maks) {
+        ((AbstractDocument) t.getDocument()).setDocumentFilter(new DocumentFilter() {
+            @Override
+            public void insertString(FilterBypass fb, int offset, String text, AttributeSet attr)
+                    throws BadLocationException {
+                replace(fb, offset, 0, text, attr);
+            }
+
+            @Override
+            public void replace(FilterBypass fb, int offset, int length, String text,
+                    AttributeSet attrs) throws BadLocationException {
+                if (text == null) {
+                    text = "";
+                }
+                if (!text.matches(regex)) {
+                    return; // karakter tidak valid, tidak ditampilkan
+                }
+                if (fb.getDocument().getLength() - length + text.length() > maks) {
+                    return;
+                }
+                super.replace(fb, offset, length, text, attrs);
+            }
+        });
+    }
+
     // solid = true: latar biru teks putih, false: garis biru teks biru
     private static JButton tombol(String teks, int x, int y, int w, int h, boolean solid) {
         JButton b = new JButton(teks);
@@ -278,11 +307,13 @@ public class form_kelola_pelanggan {
         kartu.add(label("Nama", 30, 92, 200, 22, Font.BOLD, 14, TEKS));
         txtNama = new JTextField();
         gayaInput(txtNama, 30, 114, 440, 36);
+        batasiInput(txtNama, "[\\p{L} .'-]*", 100); // hanya huruf
         kartu.add(txtNama);
 
         kartu.add(label("Nomor Telepon", 30, 158, 200, 22, Font.BOLD, 14, TEKS));
         txtNomor = new JTextField();
         gayaInput(txtNomor, 30, 180, 440, 36);
+        batasiInput(txtNomor, "\\d*", 12); // hanya angka, maks 12 digit
         kartu.add(txtNomor);
 
         // Tombol CRUD
