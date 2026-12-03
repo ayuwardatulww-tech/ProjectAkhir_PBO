@@ -5,8 +5,8 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import id.ac.polinema.backend.DBHelper;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -33,10 +33,6 @@ import javax.swing.table.JTableHeader;
 
 public class form_kelola_pelanggan {
 
-    private static final String URL = "jdbc:mysql://localhost:3306/db_simasif";
-    private static final String USER = "root";
-    private static final String PASS = "";
-
     // Warna tema
     private static final Color BIRU = new Color(0x2D62FF);
     private static final Color LATAR = new Color(0xF4F6FB);
@@ -56,14 +52,14 @@ public class form_kelola_pelanggan {
     static JButton btnUbah;
     static JButton btnHapus;
     static JLabel lblInfo;
-    static int selectedId = -1; // id_pelanggan baris yang sedang dipilih
+    static String selectedId = null; // id pelanggan baris yang sedang dipilih
     static boolean sedangMemuat = false;
 
     private static Connection conn() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASS);
+        return DBHelper.getConnection();
     }
 
-    // Aktif = punya pemesanan aktif, Baru = daftar <= 7 hari lalu, selain itu Nonaktif
+    // Aktif = punya pemesanan yang belum selesai, Baru = daftar <= 7 hari lalu, selain itu Nonaktif
     private static String tentukanStatus(int aktif, LocalDate daftar) {
         if (aktif > 0) {
             return "Aktif";
@@ -98,7 +94,7 @@ public class form_kelola_pelanggan {
     private static void resetForm() {
         txtNama.setText("");
         txtNomor.setText("");
-        selectedId = -1;
+        selectedId = null;
         tabel.clearSelection();
         btnTambah.setEnabled(true);
         btnUbah.setEnabled(false);
@@ -108,11 +104,11 @@ public class form_kelola_pelanggan {
     // Membaca data dari database ke tabel, sesuai kata kunci dan kategori
     private static void muatData() {
         String kategori = (String) cmbKategori.getSelectedItem();
-        String sql = "SELECT p.id_pelanggan, p.nama, p.nomor_telepon, p.tanggal_daftar, "
-            + "COUNT(o.id_pemesanan) AS jumlah, COALESCE(SUM(o.status = 'Aktif'), 0) AS aktif "
-            + "FROM pelanggan p LEFT JOIN pemesanan o ON o.id_pelanggan = p.id_pelanggan "
-            + "WHERE p.nama LIKE ? OR p.nomor_telepon LIKE ? "
-            + "GROUP BY p.id_pelanggan, p.nama, p.nomor_telepon, p.tanggal_daftar ORDER BY p.id_pelanggan";
+        String sql = "SELECT p.id, p.nama, p.nomor, p.dibuat, "
+            + "COUNT(o.id) AS jumlah, COUNT(CASE WHEN o.status <> 'selesai' THEN 1 END) AS aktif "
+            + "FROM pelanggan p LEFT JOIN pemesanan o ON o.pelanggan_id = p.id "
+            + "WHERE p.nama ILIKE ? OR p.nomor LIKE ? "
+            + "GROUP BY p.id, p.nama, p.nomor, p.dibuat ORDER BY p.dibuat, p.id";
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
             String kata = "%" + txtCari.getText().trim() + "%";
             ps.setString(1, kata);
@@ -124,7 +120,7 @@ public class form_kelola_pelanggan {
             int aktifCount = 0;
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    LocalDate daftar = rs.getDate("tanggal_daftar").toLocalDate();
+                    LocalDate daftar = rs.getTimestamp("dibuat").toLocalDateTime().toLocalDate();
                     String status = tentukanStatus(rs.getInt("aktif"), daftar);
                     if (!"Semua Kategori".equals(kategori) && !kategori.equals(status)) {
                         continue;
@@ -133,8 +129,8 @@ public class form_kelola_pelanggan {
                     if (status.equals("Aktif")) {
                         aktifCount++;
                     }
-                    model.addRow(new Object[]{rs.getInt("id_pelanggan"), rs.getString("nama"),
-                        rs.getString("nomor_telepon"), rs.getInt("jumlah"), status,
+                    model.addRow(new Object[]{rs.getString("id"), rs.getString("nama"),
+                        rs.getString("nomor"), rs.getInt("jumlah"), status,
                         daftar.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))});
                 }
             }
@@ -143,8 +139,8 @@ public class form_kelola_pelanggan {
             resetForm();
         } catch (SQLException ex) {
             sedangMemuat = false;
-            JOptionPane.showMessageDialog(frame, "Gagal memuat data. Pastikan MySQL berjalan dan "
-                + "database db_simasif sudah dibuat.\n" + ex.getMessage());
+            JOptionPane.showMessageDialog(frame, "Gagal memuat data. Pastikan PostgreSQL berjalan dan "
+                + "database db_proyekakhir sudah dibuat.\n" + ex.getMessage());
         }
     }
 
@@ -159,14 +155,14 @@ public class form_kelola_pelanggan {
         }
         try (Connection c = conn();
              PreparedStatement ps = c.prepareStatement(
-                 "INSERT INTO pelanggan(nama, nomor_telepon, tanggal_daftar) VALUES(?,?,?)")) {
-            ps.setString(1, nama);
-            ps.setString(2, nomor);
-            ps.setDate(3, java.sql.Date.valueOf(LocalDate.now()));
+                 "INSERT INTO pelanggan(id, nama, nomor) VALUES(?,?,?)")) {
+            ps.setString(1, "PLG-" + System.currentTimeMillis());
+            ps.setString(2, nama);
+            ps.setString(3, nomor);
             ps.executeUpdate();
             muatData();
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(frame, ex.getErrorCode() == 1062
+            JOptionPane.showMessageDialog(frame, "23505".equals(ex.getSQLState())
                 ? "Nomor Telepon sudah terdaftar!" : "Gagal menambah: " + ex.getMessage());
         }
     }
@@ -182,14 +178,14 @@ public class form_kelola_pelanggan {
         }
         try (Connection c = conn();
              PreparedStatement ps = c.prepareStatement(
-                 "UPDATE pelanggan SET nama = ?, nomor_telepon = ? WHERE id_pelanggan = ?")) {
+                 "UPDATE pelanggan SET nama = ?, nomor = ?, diupdate = now() WHERE id = ?")) {
             ps.setString(1, nama);
             ps.setString(2, nomor);
-            ps.setInt(3, selectedId);
+            ps.setString(3, selectedId);
             ps.executeUpdate();
             muatData();
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(frame, ex.getErrorCode() == 1062
+            JOptionPane.showMessageDialog(frame, "23505".equals(ex.getSQLState())
                 ? "Nomor Telepon sudah terdaftar!" : "Gagal mengubah: " + ex.getMessage());
         }
     }
@@ -197,18 +193,20 @@ public class form_kelola_pelanggan {
     // DELETE
     private static void hapus() {
         int pilih = JOptionPane.showConfirmDialog(frame,
-            "Hapus pelanggan " + txtNama.getText() + "?\nData pemesanannya juga ikut terhapus.",
+            "Hapus pelanggan " + txtNama.getText() + "?",
             "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION);
         if (pilih != JOptionPane.YES_OPTION) {
             return;
         }
         try (Connection c = conn();
-             PreparedStatement ps = c.prepareStatement("DELETE FROM pelanggan WHERE id_pelanggan = ?")) {
-            ps.setInt(1, selectedId);
+             PreparedStatement ps = c.prepareStatement("DELETE FROM pelanggan WHERE id = ?")) {
+            ps.setString(1, selectedId);
             ps.executeUpdate();
             muatData();
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(frame, "Gagal menghapus: " + ex.getMessage());
+            JOptionPane.showMessageDialog(frame, "23503".equals(ex.getSQLState())
+                ? "Pelanggan tidak bisa dihapus karena sudah memiliki pemesanan!"
+                : "Gagal menghapus: " + ex.getMessage());
         }
     }
 
@@ -365,7 +363,7 @@ public class form_kelola_pelanggan {
             if (e.getValueIsAdjusting() || sedangMemuat || row == -1) {
                 return;
             }
-            selectedId = (int) model.getValueAt(row, 0);
+            selectedId = (String) model.getValueAt(row, 0);
             txtNama.setText(model.getValueAt(row, 1).toString());
             txtNomor.setText(model.getValueAt(row, 2).toString());
             btnTambah.setEnabled(false);
