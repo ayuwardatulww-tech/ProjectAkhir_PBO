@@ -1,14 +1,25 @@
 package id.ac.polinema.frontend;
 
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableModel;
 
 public class form_Kelola_Layanan {
@@ -16,74 +27,101 @@ public class form_Kelola_Layanan {
     static JTable tabel;
     static int selectedRow = -1; // atribut kelas, supaya bisa dipakai di lambda
 
+    static final int DURASI_MAKS = 120; // batas durasi layanan (menit)
+
+    // Warna & font bergaya halaman login SIMASIF
+    static final Color LATAR = new Color(245, 247, 250);
+    static final Color BIRU = new Color(41, 98, 255);
+    static final Color MERAH = new Color(220, 53, 69);
+    static final Color GARIS = new Color(200, 204, 212);
+    static final Color TEKS = new Color(33, 37, 41);
+    static final Color TEKS_PUDAR = new Color(108, 117, 125);
+    static final Font FONT_LABEL = new Font("Segoe UI", Font.BOLD, 13);
+    static final Font FONT_ISI = new Font("Segoe UI", Font.PLAIN, 13);
+
     public static void main(String[] args) {
         JFrame frame = new JFrame();
-        frame.setSize(520, 640);
-        frame.setTitle("Kelola Layanan");
-        frame.setLocationRelativeTo(null);
+        frame.setTitle("SIMASIF - Kelola Layanan");
+        frame.getContentPane().setBackground(LATAR);
+        frame.getContentPane().setPreferredSize(new Dimension(540, 705));
+        frame.setLayout(null);
+        frame.setResizable(false);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        frame.setLayout(null);
+        // Kartu putih di tengah, seperti kotak login
+        JPanel card = new JPanel(null);
+        card.setBackground(Color.WHITE);
+        card.setBorder(new LineBorder(new Color(220, 224, 230)));
+        card.setBounds(30, 30, 480, 645);
+        frame.add(card);
 
-        // Label
-        String[] teksLabel = {"Nama Layanan *", "Harga (Rp) *", "Durasi (menit) *",
-            "Hasil (hari), boleh kosong", "Maks. orang, boleh kosong", "Poin hasil layanan"};
-        int[] posisiY = {20, 55, 120, 155, 190, 225};
-        for (int i = 0; i < teksLabel.length; i++) {
-            JLabel label = new JLabel(teksLabel[i]);
-            label.setBounds(30, posisiY[i], 180, 25);
-            frame.add(label);
-        }
+        // Judul
+        JLabel judul = new JLabel("Kelola Layanan", SwingConstants.CENTER);
+        judul.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        judul.setForeground(BIRU);
+        judul.setBounds(30, 18, 420, 34);
+        card.add(judul);
 
-        // Input
-        JTextField txtNama = new JTextField();
-        txtNama.setBounds(220, 20, 250, 25);
-        frame.add(txtNama);
+        JLabel subjudul = new JLabel("Tambah, ubah, atau hapus layanan studio", SwingConstants.CENTER);
+        subjudul.setFont(FONT_ISI);
+        subjudul.setForeground(TEKS_PUDAR);
+        subjudul.setBounds(30, 54, 420, 20);
+        card.add(subjudul);
 
-        JTextField txtHarga = new JTextField();
-        txtHarga.setBounds(220, 55, 250, 25);
-        frame.add(txtHarga);
+        // Nama Layanan (lebar penuh)
+        card.add(buatLabel("Nama Layanan *", 30, 90, 420));
+        JTextField txtNama = buatField(30, 112, 420);
+        card.add(txtNama);
 
-        JCheckBox chkMulai = new JCheckBox("Harga \"Mulai dari\"");
-        chkMulai.setBounds(220, 85, 250, 25);
-        frame.add(chkMulai);
+        // Harga | Durasi
+        card.add(buatLabel("Harga (Rp) *", 30, 156, 200));
+        JTextField txtHarga = buatField(30, 178, 200);
+        card.add(txtHarga);
 
-        JTextField txtDurasi = new JTextField();
-        txtDurasi.setBounds(220, 120, 250, 25);
-        frame.add(txtDurasi);
+        card.add(buatLabel("Durasi (menit) *", 250, 156, 200));
+        JTextField txtDurasi = buatField(250, 178, 200);
+        card.add(txtDurasi);
 
-        JTextField txtHasil = new JTextField();
-        txtHasil.setBounds(220, 155, 250, 25);
-        frame.add(txtHasil);
+        JCheckBox chkMulai = buatCheck("Harga \"Mulai dari\"", false, 30, 214, 200);
+        card.add(chkMulai);
 
-        JTextField txtMaks = new JTextField();
-        txtMaks.setBounds(220, 190, 250, 25);
-        frame.add(txtMaks);
+        // Hasil | Maks
+        card.add(buatLabel("Hasil (hari), boleh kosong", 30, 246, 200));
+        JTextField txtHasil = buatField(30, 268, 200);
+        card.add(txtHasil);
 
+        card.add(buatLabel("Maks. orang, boleh kosong", 250, 246, 200));
+        JTextField txtMaks = buatField(250, 268, 200);
+        card.add(txtMaks);
+
+        // Poin hasil layanan
+        card.add(buatLabel("Poin hasil layanan", 30, 312, 420));
         JTextArea txtPoin = new JTextArea();
+        txtPoin.setFont(FONT_ISI);
+        txtPoin.setMargin(new java.awt.Insets(6, 8, 6, 8));
         JScrollPane scrollPoin = new JScrollPane(txtPoin);
-        scrollPoin.setBounds(220, 225, 250, 80);
-        frame.add(scrollPoin);
+        scrollPoin.setBorder(new LineBorder(GARIS));
+        scrollPoin.setBounds(30, 334, 420, 60);
+        card.add(scrollPoin);
 
-        JCheckBox chkAktif = new JCheckBox("Tampilkan pada layanan publik", true);
-        chkAktif.setBounds(220, 315, 250, 25);
-        frame.add(chkAktif);
+        JCheckBox chkAktif = buatCheck("Tampilkan pada layanan publik", true, 30, 402, 300);
+        card.add(chkAktif);
 
         // Tombol CRUD
-        JButton btnCreate = new JButton("Create");
-        JButton btnUpdate = new JButton("Update");
-        JButton btnDelete = new JButton("Delete");
+        JButton btnCreate = buatTombol("Create", BIRU, false);
+        JButton btnUpdate = buatTombol("Update", BIRU, false);
+        JButton btnDelete = buatTombol("Delete", MERAH, false);
 
         btnUpdate.setEnabled(false);
         btnDelete.setEnabled(false);
 
-        btnCreate.setBounds(30, 355, 100, 30);
-        btnUpdate.setBounds(140, 355, 100, 30);
-        btnDelete.setBounds(250, 355, 100, 30);
+        btnCreate.setBounds(30, 436, 130, 40);
+        btnUpdate.setBounds(175, 436, 130, 40);
+        btnDelete.setBounds(320, 436, 130, 40);
 
-        frame.add(btnCreate);
-        frame.add(btnUpdate);
-        frame.add(btnDelete);
+        card.add(btnCreate);
+        card.add(btnUpdate);
+        card.add(btnDelete);
 
         // Tabel (sel tidak bisa diedit langsung)
         String[] kolom = {"Nama", "Harga", "Mulai", "Durasi", "Hasil", "Maks", "Poin", "Publik"};
@@ -95,20 +133,36 @@ public class form_Kelola_Layanan {
         };
         tabel = new JTable(model);
         tabel.setAutoResizeMode(JTable.AUTO_RESIZE_OFF); // bisa digeser ke samping
+        tabel.setFont(FONT_ISI);
+        tabel.setForeground(TEKS);
+        tabel.setRowHeight(26);
+        tabel.setGridColor(new Color(230, 233, 238));
+        tabel.setSelectionBackground(new Color(219, 230, 255));
+        tabel.setSelectionForeground(TEKS);
+        tabel.getTableHeader().setFont(FONT_LABEL);
+        tabel.getTableHeader().setBackground(LATAR);
+        tabel.getTableHeader().setForeground(TEKS);
+        tabel.getTableHeader().setReorderingAllowed(false);
+        int[] lebar = {130, 80, 60, 70, 60, 60, 160, 60};
+        for (int i = 0; i < lebar.length; i++) {
+            tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
+        }
 
         JScrollPane scrollPane = new JScrollPane(tabel);
-        scrollPane.setBounds(30, 400, 330, 170);
-        frame.add(scrollPane);
+        scrollPane.setBorder(new LineBorder(GARIS));
+        scrollPane.getViewport().setBackground(Color.WHITE);
+        scrollPane.setBounds(30, 492, 310, 130);
+        card.add(scrollPane);
 
         // Tombol Edit dan View
-        JButton btnEdit = new JButton("Edit");
-        JButton btnView = new JButton("View");
+        JButton btnEdit = buatTombol("Edit", BIRU, true);
+        JButton btnView = buatTombol("View", BIRU, true);
 
-        btnEdit.setBounds(370, 400, 100, 30);
-        btnView.setBounds(370, 440, 100, 30);
+        btnEdit.setBounds(355, 492, 95, 36);
+        btnView.setBounds(355, 538, 95, 36);
 
-        frame.add(btnEdit);
-        frame.add(btnView);
+        card.add(btnEdit);
+        card.add(btnView);
 
         // Mengembalikan form ke keadaan awal
         Runnable resetForm = () -> {
@@ -207,21 +261,138 @@ public class form_Kelola_Layanan {
             resetForm.run();
         });
 
+        frame.pack();
+        frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
 
+    // ===== Helper tampilan =====
+
+    static JLabel buatLabel(String teks, int x, int y, int lebar) {
+        JLabel label = new JLabel(teks);
+        label.setFont(FONT_LABEL);
+        label.setForeground(TEKS);
+        label.setBounds(x, y, lebar, 20);
+        return label;
+    }
+
+    static JTextField buatField(int x, int y, int lebar) {
+        JTextField field = new JTextField();
+        field.setFont(FONT_ISI);
+        field.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(GARIS), BorderFactory.createEmptyBorder(0, 8, 0, 8)));
+        field.setBounds(x, y, lebar, 32);
+        return field;
+    }
+
+    static JCheckBox buatCheck(String teks, boolean pilih, int x, int y, int lebar) {
+        JCheckBox check = new JCheckBox(teks, pilih);
+        check.setFont(FONT_ISI);
+        check.setForeground(TEKS_PUDAR);
+        check.setOpaque(false);
+        check.setFocusPainted(false);
+        check.setBounds(x, y, lebar, 24);
+        return check;
+    }
+
+    // Tombol datar: biru penuh (solid) atau berbingkai (outline)
+    static JButton buatTombol(String teks, Color warna, boolean outline) {
+        JButton tombol = new JButton(teks) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                Color latar;
+                if (!isEnabled()) {
+                    latar = new Color(229, 231, 235);
+                    setForeground(new Color(156, 163, 175));
+                } else if (outline) {
+                    latar = getModel().isRollover() ? new Color(235, 241, 255) : Color.WHITE;
+                    setForeground(warna);
+                } else {
+                    latar = getModel().isPressed() ? warna.darker()
+                            : getModel().isRollover() ? warna.brighter() : warna;
+                    setForeground(Color.WHITE);
+                }
+                g2.setColor(latar);
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                if (outline && isEnabled()) {
+                    g2.setColor(warna);
+                    g2.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
+                }
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        tombol.setFont(FONT_LABEL);
+        tombol.setContentAreaFilled(false);
+        tombol.setBorderPainted(false);
+        tombol.setFocusPainted(false);
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return tombol;
+    }
+
+    // ===== Validasi =====
+
     // Mengembalikan pesan kesalahan, atau null jika semua isian valid
     static String validasi(String nama, String harga, String durasi, String hasil, String maks) {
-        if (nama.trim().isEmpty() || harga.trim().isEmpty() || durasi.trim().isEmpty()) {
-            return "Nama, Harga, dan Durasi harus diisi!";
+        // Nama Layanan
+        if (nama.trim().isEmpty()) {
+            return "Nama Layanan harus diisi!";
         }
-        if (!angka(harga) || !angka(durasi)) {
-            return "Harga dan Durasi harus berupa angka!";
+        if (!nama.matches(".*\\p{L}.*")) {
+            return "Nama Layanan tidak boleh hanya berisi angka, harus mengandung huruf!";
+        }
+
+        // Harga
+        if (harga.trim().isEmpty()) {
+            return "Harga harus diisi!";
+        }
+        if (minus(harga)) {
+            return "Harga tidak boleh minus!";
+        }
+        if (!angka(harga)) {
+            return "Harga harus berupa angka!";
+        }
+        if (Integer.parseInt(harga.trim()) == 0) {
+            return "Harga tidak boleh 0!";
+        }
+
+        // Durasi
+        if (durasi.trim().isEmpty()) {
+            return "Durasi harus diisi!";
+        }
+        if (minus(durasi)) {
+            return "Durasi tidak boleh minus!";
+        }
+        if (!angka(durasi)) {
+            return "Durasi harus berupa angka!";
+        }
+        if (Integer.parseInt(durasi.trim()) == 0) {
+            return "Durasi tidak boleh 0!";
+        }
+        if (Integer.parseInt(durasi.trim()) > DURASI_MAKS) {
+            return "Durasi maksimal " + DURASI_MAKS + " menit!";
+        }
+
+        if (minus(hasil)) {
+            return "Hasil (hari) tidak boleh minus!";
+        }
+        if (minus(maks)) {
+            return "Maks. orang tidak boleh minus!";
         }
         if (!hasil.trim().isEmpty() && !angka(hasil) || !maks.trim().isEmpty() && !angka(maks)) {
             return "Hasil dan Maks. orang harus berupa angka!";
         }
         return null;
+    }
+
+    // True jika teks adalah bilangan bulat negatif (mis. -5)
+    static boolean minus(String teks) {
+        try {
+            return Integer.parseInt(teks.trim()) < 0;
+        } catch (NumberFormatException ex) {
+            return false;
+        }
     }
 
     // Hanya menerima bilangan bulat tidak negatif
@@ -237,7 +408,3 @@ public class form_Kelola_Layanan {
         return nilai ? "Ya" : "Tidak";
     }
 }
-    
-
-
-
