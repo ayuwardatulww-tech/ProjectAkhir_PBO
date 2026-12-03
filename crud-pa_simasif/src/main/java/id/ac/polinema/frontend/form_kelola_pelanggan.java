@@ -257,52 +257,52 @@ public class form_kelola_pelanggan {
         frame.setResizable(false);
         frame.getContentPane().setLayout(null);
         frame.getContentPane().setBackground(LATAR);
-        frame.getContentPane().setPreferredSize(new Dimension(700, 770));
+        frame.getContentPane().setPreferredSize(new Dimension(560, 630));
 
         // Kartu putih di tengah
         JPanel kartu = new JPanel(null);
         kartu.setBackground(Color.WHITE);
         kartu.setBorder(BorderFactory.createLineBorder(new Color(0xE1E4EC)));
-        kartu.setBounds(40, 40, 620, 690);
+        kartu.setBounds(30, 30, 500, 570);
         frame.add(kartu);
 
         // Judul
-        JLabel judul = label("SIMASIF", 0, 22, 620, 50, Font.BOLD, 34, BIRU);
+        JLabel judul = label("SIMASIF", 0, 15, 500, 42, Font.BOLD, 28, BIRU);
         judul.setHorizontalAlignment(SwingConstants.CENTER);
         kartu.add(judul);
-        JLabel sub = label("Data Pelanggan Studio", 0, 74, 620, 26, Font.PLAIN, 16, ABU);
+        JLabel sub = label("Data Pelanggan Studio", 0, 58, 500, 22, Font.PLAIN, 14, ABU);
         sub.setHorizontalAlignment(SwingConstants.CENTER);
         kartu.add(sub);
 
         // Input
-        kartu.add(label("Nama", 37, 118, 200, 24, Font.BOLD, 16, TEKS));
+        kartu.add(label("Nama", 30, 92, 200, 22, Font.BOLD, 14, TEKS));
         txtNama = new JTextField();
-        gayaInput(txtNama, 37, 144, 546, 44);
+        gayaInput(txtNama, 30, 114, 440, 36);
         kartu.add(txtNama);
 
-        kartu.add(label("Nomor Telepon", 37, 198, 200, 24, Font.BOLD, 16, TEKS));
+        kartu.add(label("Nomor Telepon", 30, 158, 200, 22, Font.BOLD, 14, TEKS));
         txtNomor = new JTextField();
-        gayaInput(txtNomor, 37, 224, 546, 44);
+        gayaInput(txtNomor, 30, 180, 440, 36);
         kartu.add(txtNomor);
 
         // Tombol CRUD
-        btnTambah = tombol("Tambah", 37, 284, 129, 44, true);
-        btnUbah = tombol("Ubah", 176, 284, 129, 44, false);
-        btnHapus = tombol("Hapus", 315, 284, 129, 44, false);
-        JButton btnReset = tombol("Reset", 454, 284, 129, 44, false);
+        btnTambah = tombol("Tambah", 30, 228, 101, 36, true);
+        btnUbah = tombol("Ubah", 143, 228, 101, 36, false);
+        btnHapus = tombol("Hapus", 256, 228, 101, 36, false);
+        JButton btnReset = tombol("Reset", 369, 228, 101, 36, false);
         kartu.add(btnTambah);
         kartu.add(btnUbah);
         kartu.add(btnHapus);
         kartu.add(btnReset);
 
         // Pencarian
-        kartu.add(label("Cari", 37, 346, 200, 24, Font.BOLD, 16, TEKS));
+        kartu.add(label("Cari", 30, 276, 200, 22, Font.BOLD, 14, TEKS));
         txtCari = new JTextField();
-        gayaInput(txtCari, 37, 372, 370, 44);
+        gayaInput(txtCari, 30, 298, 275, 36);
         kartu.add(txtCari);
         cmbKategori = new JComboBox<>(new String[]{"Semua Kategori", "Baru", "Aktif", "Nonaktif"});
-        cmbKategori.setBounds(417, 372, 166, 44);
-        cmbKategori.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        cmbKategori.setBounds(315, 298, 125, 36);
+        cmbKategori.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         cmbKategori.setBackground(Color.WHITE);
         cmbKategori.setForeground(TEKS);
         cmbKategori.setBorder(BorderFactory.createLineBorder(GARIS));
@@ -319,9 +319,9 @@ public class form_kelola_pelanggan {
         tabel = new JTable(model);
         tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabel.removeColumn(tabel.getColumnModel().getColumn(0));
-        tabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tabel.setForeground(TEKS);
-        tabel.setRowHeight(30);
+        tabel.setRowHeight(26);
         tabel.setGridColor(new Color(0xE9ECF3));
         tabel.setSelectionBackground(new Color(0xDCE6FF));
         tabel.setSelectionForeground(TEKS);
@@ -334,26 +334,26 @@ public class form_kelola_pelanggan {
         for (int i = 2; i <= 4; i++) {
             tabel.getColumnModel().getColumn(i).setCellRenderer(tengah);
         }
-        int[] lebar = {150, 110, 80, 80, 90};
+        int[] lebar = {105, 100, 85, 60, 85};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
 
         JTableHeader header = tabel.getTableHeader();
-        header.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        header.setFont(new Font("Segoe UI", Font.BOLD, 12));
         header.setBackground(PANEL);
         header.setForeground(TEKS);
         header.setReorderingAllowed(false);
-        header.setPreferredSize(new Dimension(100, 34));
+        header.setPreferredSize(new Dimension(100, 30));
         ((DefaultTableCellRenderer) header.getDefaultRenderer()).setHorizontalAlignment(SwingConstants.CENTER);
 
         JScrollPane scrollPane = new JScrollPane(tabel);
         scrollPane.setBorder(BorderFactory.createLineBorder(GARIS));
         scrollPane.getViewport().setBackground(Color.WHITE);
-        scrollPane.setBounds(37, 436, 546, 200);
+        scrollPane.setBounds(30, 346, 440, 180);
         kartu.add(scrollPane);
 
-        lblInfo = label("", 37, 648, 546, 24, Font.PLAIN, 13, ABU);
+        lblInfo = label("", 30, 534, 440, 22, Font.PLAIN, 12, ABU);
         lblInfo.setHorizontalAlignment(SwingConstants.CENTER);
         kartu.add(lblInfo);
 
