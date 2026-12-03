@@ -1,9 +1,13 @@
 package id.ac.polinema.frontend;
 
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
 import id.ac.polinema.backend.DBHelper;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -141,9 +145,11 @@ public class form_kelola_pelanggan {
                     if (status.equals("Aktif")) {
                         aktifCount++;
                     }
+                    // Kolom File Foto: "Upload" kalau punya pemesanan, "-" kalau belum
+                    String aksiFoto = rs.getInt("jumlah") > 0 ? "Upload" : "-";
                     model.addRow(new Object[]{rs.getString("id"), rs.getString("nama"),
                         rs.getString("nomor"), rs.getInt("jumlah"), status,
-                        daftar.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), ""});
+                        daftar.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), aksiFoto});
                 }
             }
             sedangMemuat = false;
@@ -222,6 +228,19 @@ public class form_kelola_pelanggan {
                 ? "Pelanggan tidak bisa dihapus karena sudah memiliki pemesanan!"
                 : "Gagal menghapus: " + ex.getMessage());
         }
+    }
+
+    // Klik "Upload" di tabel -> buka form upload untuk pelanggan di baris itu
+    private static void bukaUpload(int barisTampil) {
+        int baris = tabel.convertRowIndexToModel(barisTampil);
+        String aksi = (String) model.getValueAt(baris, 6);
+        if (!"Upload".equals(aksi)) {
+            JOptionPane.showMessageDialog(frame, "Pelanggan ini belum punya pemesanan, belum bisa upload foto!");
+            return;
+        }
+        String idPelanggan = (String) model.getValueAt(baris, 0);
+        String namaPelanggan = (String) model.getValueAt(baris, 1);
+        form_upload_fotografi.buka(idPelanggan, namaPelanggan);
     }
 
     // ---------- Helper tampilan ----------
@@ -370,12 +389,28 @@ public class form_kelola_pelanggan {
         tabel.setShowVerticalLines(false);
         tabel.setIntercellSpacing(new Dimension(0, 1));
 
-        // Rata tengah untuk kolom pemesanan, status, terdaftar, file foto
+        // Rata tengah untuk kolom pemesanan, status, terdaftar
         DefaultTableCellRenderer tengah = new DefaultTableCellRenderer();
         tengah.setHorizontalAlignment(SwingConstants.CENTER);
-        for (int i = 2; i <= 5; i++) {
+        for (int i = 2; i <= 4; i++) {
             tabel.getColumnModel().getColumn(i).setCellRenderer(tengah);
         }
+
+        // Kolom File Foto: "Upload" tampil biru tebal seperti link, "-" abu-abu
+        DefaultTableCellRenderer aksiUpload = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable t, Object value, boolean isSelected,
+                    boolean hasFocus, int row, int column) {
+                super.getTableCellRendererComponent(t, value, isSelected, hasFocus, row, column);
+                boolean bisa = "Upload".equals(value);
+                setHorizontalAlignment(SwingConstants.CENTER);
+                setForeground(bisa ? BIRU : ABU);
+                setFont(new Font("Segoe UI", bisa ? Font.BOLD : Font.PLAIN, 12));
+                return this;
+            }
+        };
+        tabel.getColumnModel().getColumn(5).setCellRenderer(aksiUpload);
+
         int[] lebar = {90, 85, 60, 65, 75, 65};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
@@ -411,6 +446,31 @@ public class form_kelola_pelanggan {
             btnTambah.setEnabled(false);
             btnUbah.setEnabled(true);
             btnHapus.setEnabled(true);
+        });
+
+        // Klik kolom File Foto -> buka form upload
+        tabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int row = tabel.rowAtPoint(e.getPoint());
+                int col = tabel.columnAtPoint(e.getPoint());
+                if (row >= 0 && col == 5) {
+                    bukaUpload(row);
+                }
+            }
+        });
+
+        // Kursor jadi tangan saat di atas tulisan "Upload"
+        tabel.addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                int row = tabel.rowAtPoint(e.getPoint());
+                int col = tabel.columnAtPoint(e.getPoint());
+                boolean diUpload = row >= 0 && col == 5
+                    && "Upload".equals(model.getValueAt(tabel.convertRowIndexToModel(row), 6));
+                tabel.setCursor(Cursor.getPredefinedCursor(
+                    diUpload ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+            }
         });
 
         btnTambah.addActionListener(e -> tambah());

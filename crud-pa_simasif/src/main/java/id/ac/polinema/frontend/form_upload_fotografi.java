@@ -24,29 +24,58 @@ import id.ac.polinema.backend.DBHelper;
 
 public class form_upload_fotografi {
 
-    // Cari pemesanan dari kode -> {id, pelanggan, layanan}, null kalau tidak ada
-    private static String[] cariPemesanan(String kode) {
-        String sql = "SELECT p.id, pl.nama AS pelanggan, l.nama AS layanan "
-                + "FROM pemesanan p "
-                + "JOIN pelanggan pl ON pl.id = p.pelanggan_id "
-                + "JOIN layanan l ON l.id = p.layanan_id "
-                + "WHERE p.kode = ?";
-        try (Connection c = DBHelper.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, kode);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return new String[] { rs.getString("id"), rs.getString("pelanggan"), rs.getString("layanan") };
-                }
-                return null;
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
+    // Data satu pesanan
+    static class ItemPesanan {
+        String id;
+        String kode;
+        String pelanggan;
+        String layanan;
+
+        ItemPesanan(String id, String kode, String pelanggan, String layanan) {
+            this.id = id;
+            this.kode = kode;
+            this.pelanggan = pelanggan;
+            this.layanan = layanan;
         }
     }
 
+    // Ambil satu pesanan terbaru yang belum selesai.
+    // Kalau pelangganId diisi, hanya pesanan milik pelanggan itu.
+    private static ItemPesanan muatPesanan(String pelangganId) {
+        String sql = "SELECT p.id, p.kode, pl.nama AS pelanggan, l.nama AS layanan "
+                + "FROM pemesanan p "
+                + "JOIN pelanggan pl ON pl.id = p.pelanggan_id "
+                + "JOIN layanan l ON l.id = p.layanan_id "
+                + "WHERE p.status <> 'selesai' "
+                + (pelangganId != null ? "AND p.pelanggan_id = ? " : "")
+                + "ORDER BY p.dibuat DESC LIMIT 1";
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            if (pelangganId != null) {
+                ps.setString(1, pelangganId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new ItemPesanan(
+                            rs.getString("id"),
+                            rs.getString("kode"),
+                            rs.getString("pelanggan"),
+                            rs.getString("layanan"));
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    // Dijalankan sendiri: tampil pesanan terbaru
     public static void main(String[] args) {
+        buka(null, null);
+    }
+
+    // Dipanggil dari form Kelola Pelanggan (atau main dengan null)
+    public static void buka(String pelangganId, String namaPelanggan) {
         // warna (disamakan dengan form login)
         Color biru = new Color(41, 98, 255);
         Color latar = new Color(245, 246, 250);
@@ -56,10 +85,11 @@ public class form_upload_fotografi {
         Color teksAbu = new Color(107, 114, 128);
 
         JFrame frame = new JFrame();
-        frame.setSize(480, 650);
+        frame.setSize(480, 595);
         frame.setTitle("SIMASIF - Upload File Fotografi");
         frame.setLocationRelativeTo(null);
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        // Kalau dibuka dari form lain, menutup jendela ini tidak mematikan seluruh aplikasi
+        frame.setDefaultCloseOperation(pelangganId != null ? JFrame.DISPOSE_ON_CLOSE : JFrame.EXIT_ON_CLOSE);
         frame.setResizable(false);
         frame.setLayout(null);
         frame.getContentPane().setBackground(latar);
@@ -71,7 +101,7 @@ public class form_upload_fotografi {
         JPanel card = new JPanel();
         card.setLayout(null);
         card.setBackground(Color.WHITE);
-        card.setBounds(40, 30, 385, 540);
+        card.setBounds(40, 30, 385, 485);
         card.setBorder(BorderFactory.createLineBorder(garisCard));
         frame.add(card);
 
@@ -87,51 +117,36 @@ public class form_upload_fotografi {
         lblSub.setBounds(0, 58, 385, 22);
         card.add(lblSub);
 
-        //input kode pesanan
-        JLabel IbKode = new JLabel("Kode Pesanan");
-        IbKode.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        IbKode.setForeground(teksGelap);
-        IbKode.setBounds(30, 95, 325, 22);
-        card.add(IbKode);
+        // pesanan yang dipilih (tanpa dropdown)
+        final ItemPesanan pesanan = muatPesanan(pelangganId);
 
-        JTextField txtKode = new JTextField();
-        txtKode.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        txtKode.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(garisInput),
-                BorderFactory.createEmptyBorder(0, 10, 0, 10)));
-        txtKode.setBounds(30, 122, 215, 40);
-        card.add(txtKode);
+        JLabel IbPesanan = new JLabel("Pesanan Dipilih");
+        IbPesanan.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        IbPesanan.setForeground(teksGelap);
+        IbPesanan.setBounds(30, 95, 325, 22);
+        card.add(IbPesanan);
 
-        JButton btnCek = new JButton("Cek");
-        btnCek.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnCek.setForeground(biru);
-        btnCek.setBackground(Color.WHITE);
-        btnCek.setFocusPainted(false);
-        btnCek.setBorder(BorderFactory.createLineBorder(biru));
-        btnCek.setBounds(253, 122, 102, 40);
-        card.add(btnCek);
-
-        //kotakan info pesanan (terisi otomatis dari database)
+        //kotakan info pesanan
         JPanel Info = new JPanel();
         Info.setLayout(null);
         Info.setBackground(latar);
-        Info.setBounds(30, 177, 325, 80);
+        Info.setBounds(30, 122, 325, 80);
         Info.setBorder(BorderFactory.createLineBorder(garisCard));
         card.add(Info);
 
-        JLabel IbKodePesanan = new JLabel("Kode Pesanan : -");
+        JLabel IbKodePesanan = new JLabel("Kode Pesanan : " + (pesanan != null ? pesanan.kode : "-"));
         IbKodePesanan.setFont(new Font("Segoe UI", Font.BOLD, 13));
         IbKodePesanan.setForeground(teksGelap);
         IbKodePesanan.setBounds(12, 8, 300, 20);
         Info.add(IbKodePesanan);
 
-        JLabel IbNamaPelanggan = new JLabel("Pelanggan : -");
+        JLabel IbNamaPelanggan = new JLabel("Pelanggan : " + (pesanan != null ? pesanan.pelanggan : "-"));
         IbNamaPelanggan.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         IbNamaPelanggan.setForeground(teksGelap);
         IbNamaPelanggan.setBounds(12, 29, 300, 20);
         Info.add(IbNamaPelanggan);
 
-        JLabel IbLayanan = new JLabel("Layanan : -");
+        JLabel IbLayanan = new JLabel("Layanan : " + (pesanan != null ? pesanan.layanan : "-"));
         IbLayanan.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         IbLayanan.setForeground(teksGelap);
         IbLayanan.setBounds(12, 50, 300, 20);
@@ -141,7 +156,7 @@ public class form_upload_fotografi {
         JLabel gUp = new JLabel("File Foto");
         gUp.setFont(new Font("Segoe UI", Font.BOLD, 15));
         gUp.setForeground(teksGelap);
-        gUp.setBounds(30, 272, 325, 22);
+        gUp.setBounds(30, 217, 325, 22);
         card.add(gUp);
 
         JButton btnBrowser = new JButton("Browse");
@@ -150,7 +165,7 @@ public class form_upload_fotografi {
         btnBrowser.setBackground(Color.WHITE);
         btnBrowser.setFocusPainted(false);
         btnBrowser.setBorder(BorderFactory.createLineBorder(biru));
-        btnBrowser.setBounds(30, 299, 100, 40);
+        btnBrowser.setBounds(30, 244, 100, 40);
         card.add(btnBrowser);
 
         JTextField txtFoto = new JTextField("No file selected");
@@ -161,14 +176,14 @@ public class form_upload_fotografi {
         txtFoto.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(garisInput),
                 BorderFactory.createEmptyBorder(0, 10, 0, 10)));
-        txtFoto.setBounds(138, 299, 217, 40);
+        txtFoto.setBounds(138, 244, 217, 40);
         card.add(txtFoto);
 
         //input catatan
         JLabel IbCatatan = new JLabel("Catatan (Opsional)");
         IbCatatan.setFont(new Font("Segoe UI", Font.BOLD, 15));
         IbCatatan.setForeground(teksGelap);
-        IbCatatan.setBounds(30, 357, 325, 22);
+        IbCatatan.setBounds(30, 302, 325, 22);
         card.add(IbCatatan);
 
         JTextField txtCatatan = new JTextField();
@@ -176,7 +191,7 @@ public class form_upload_fotografi {
         txtCatatan.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(garisInput),
                 BorderFactory.createEmptyBorder(0, 10, 0, 10)));
-        txtCatatan.setBounds(30, 384, 325, 40);
+        txtCatatan.setBounds(30, 329, 325, 40);
         card.add(txtCatatan);
 
         //button kirim file foto
@@ -188,33 +203,11 @@ public class form_upload_fotografi {
         btnUpload.setContentAreaFilled(true);
         btnUpload.setBorderPainted(false);
         btnUpload.setFocusPainted(false);
-        btnUpload.setBounds(30, 455, 325, 50);
+        btnUpload.setBounds(30, 400, 325, 50);
         card.add(btnUpload);
 
         // ===== LOGIKA =====
         final File[] fileDipilih = new File[1];
-
-        // Cek kode pesanan -> isi info otomatis
-        Runnable cekKode = () -> {
-            String kode = txtKode.getText().trim().toUpperCase();
-            if (kode.isEmpty()) {
-                JOptionPane.showMessageDialog(frame, "Kode pesanan wajib diisi!", "Validasi", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            String[] data = cariPemesanan(kode);
-            if (data == null) {
-                IbKodePesanan.setText("Kode Pesanan : -");
-                IbNamaPelanggan.setText("Pelanggan : -");
-                IbLayanan.setText("Layanan : -");
-                JOptionPane.showMessageDialog(frame, "Kode pesanan tidak ditemukan!", "Validasi", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            IbKodePesanan.setText("Kode Pesanan : " + kode);
-            IbNamaPelanggan.setText("Pelanggan : " + data[1]);
-            IbLayanan.setText("Layanan : " + data[2]);
-        };
-        btnCek.addActionListener(e -> cekKode.run());
-        txtKode.addActionListener(e -> cekKode.run()); // tekan Enter
 
         // Browse: hanya boleh jpg/jpeg/png
         btnBrowser.addActionListener(e -> {
@@ -229,44 +222,35 @@ public class form_upload_fotografi {
 
         // Upload: validasi lalu simpan ke database
         btnUpload.addActionListener(e -> {
-            String kodePesanan = txtKode.getText().trim().toUpperCase();
             File file = fileDipilih[0];
             String catatan = txtCatatan.getText().trim();
 
-            // 1. Kode pesanan wajib diisi
-            if (kodePesanan.isEmpty()) {
-                JOptionPane.showMessageDialog(frame, "Kode pesanan wajib diisi!", "Validasi", JOptionPane.WARNING_MESSAGE);
+            // 1. Pesanan harus ada
+            if (pesanan == null) {
+                JOptionPane.showMessageDialog(frame, "Tidak ada pesanan yang bisa diupload!", "Validasi", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            // 2. Kode pesanan harus ada di database
-            String[] data = cariPemesanan(kodePesanan);
-            if (data == null) {
-                JOptionPane.showMessageDialog(frame, "Kode pesanan tidak ditemukan di database!", "Validasi", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            String pemesananId = data[0];
-
-            // 3. File wajib dipilih
+            // 2. File wajib dipilih
             if (file == null) {
                 JOptionPane.showMessageDialog(frame, "File foto wajib dipilih!", "Validasi", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            // 4. Cek ekstensi
+            // 3. Cek ekstensi
             String nama = file.getName().toLowerCase();
             if (!(nama.endsWith(".jpg") || nama.endsWith(".jpeg") || nama.endsWith(".png"))) {
                 JOptionPane.showMessageDialog(frame, "Format file harus JPG atau PNG!", "Validasi", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            // 5. Cek ukuran maks 5 MB
+            // 4. Cek ukuran maks 5 MB
             if (file.length() > 5 * 1024 * 1024) {
                 JOptionPane.showMessageDialog(frame, "Ukuran file maksimal 5 MB!", "Validasi", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            // 6. Catatan maks 200 karakter
+            // 5. Catatan maks 200 karakter
             if (catatan.length() > 200) {
                 JOptionPane.showMessageDialog(frame, "Catatan maksimal 200 karakter!", "Validasi", JOptionPane.WARNING_MESSAGE);
                 return;
@@ -278,7 +262,7 @@ public class form_upload_fotografi {
                 if (!folder.exists()) {
                     folder.mkdirs();
                 }
-                String namaTersimpan = kodePesanan + "_" + file.getName();
+                String namaTersimpan = pesanan.kode + "_" + file.getName();
                 File tujuan = new File(folder, namaTersimpan);
                 Files.copy(file.toPath(), tujuan.toPath(), StandardCopyOption.REPLACE_EXISTING);
 
@@ -291,7 +275,7 @@ public class form_upload_fotografi {
                         + "VALUES (?, 'hasil'::jenis_file_fotografi, ?, ?, ?, ?, ?, "
                         + "'tersedia'::status_file_fotografi, ?)";
                 boolean berhasil = DBHelper.executeQuery(sql,
-                        pemesananId,
+                        pesanan.id,
                         file.getName(),
                         namaTersimpan,
                         tujuan.getPath(),
@@ -299,15 +283,14 @@ public class form_upload_fotografi {
                         file.length(),
                         idPegawai);
 
-                if (berhasil) {
-                    JOptionPane.showMessageDialog(frame, "File foto berhasil diupload!");
-                    fileDipilih[0] = null;
-                    txtFoto.setText("No file selected");
-                    txtFoto.setForeground(teksAbu);
-                    txtCatatan.setText("");
-                } else {
-                    JOptionPane.showMessageDialog(frame, "Gagal menyimpan ke database!", "Error", JOptionPane.ERROR_MESSAGE);
-                }
+            if (berhasil) {
+                // dialog dengan ikon informasi; kode berlanjut setelah OK diklik
+                JOptionPane.showMessageDialog(frame, "File telah diupload!", "Berhasil",
+                        JOptionPane.INFORMATION_MESSAGE);
+                frame.dispose(); // tutup form upload
+            } else {
+                JOptionPane.showMessageDialog(frame, "Gagal menyimpan ke database!", "Error", JOptionPane.ERROR_MESSAGE);
+            }
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(frame, "Gagal upload: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
