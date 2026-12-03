@@ -70,19 +70,28 @@ public class form_kelola_pelanggan {
         return daftar.isBefore(LocalDate.now().minusDays(7)) ? "Nonaktif" : "Baru";
     }
 
+    // Ubah awalan +62 menjadi 0 supaya format tersimpan seragam (contoh: +62812... -> 0812...)
+    private static String normalisasi(String nomor) {
+        return nomor.startsWith("+62") ? "0" + nomor.substring(3) : nomor;
+    }
+
     // Mengembalikan pesan error, atau null jika input valid
-    private static String validasi(String nama, String nomor) {
-        if (nama.isEmpty() || nomor.isEmpty()) {
+    private static String validasi(String nama, String nomorAsli) {
+        if (nama.isEmpty() || nomorAsli.isEmpty()) {
             return "Nama dan Nomor Telepon harus diisi!";
         }
         if (!nama.matches("[\\p{L} .'-]{2,100}")) {
             return "Nama hanya boleh huruf (2-100 karakter)!";
         }
-        if (!nomor.matches("\\d+")) {
-            return "Nomor Telepon hanya boleh angka, tidak boleh huruf atau simbol!";
+        if (!nomorAsli.matches("\\+?\\d+")) {
+            return "Nomor Telepon hanya boleh angka (boleh diawali +62), tidak boleh huruf atau simbol lain!";
         }
-        if (!nomor.startsWith("08")) {
-            return "Nomor Telepon harus nomor Indonesia, diawali 08!";
+        if (nomorAsli.startsWith("+") && !nomorAsli.startsWith("+62")) {
+            return "Awalan nomor harus +62 atau 0!";
+        }
+        String nomor = normalisasi(nomorAsli);
+        if (!nomor.startsWith("0") || nomor.startsWith("00")) {
+            return "Nomor Telepon harus nomor Indonesia, diawali 0 atau +62!";
         }
         if (nomor.length() < 10) {
             return "Nomor Telepon kurang dari 10 digit!";
@@ -134,7 +143,7 @@ public class form_kelola_pelanggan {
                     }
                     model.addRow(new Object[]{rs.getString("id"), rs.getString("nama"),
                         rs.getString("nomor"), rs.getInt("jumlah"), status,
-                        daftar.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))});
+                        daftar.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), ""});
                 }
             }
             sedangMemuat = false;
@@ -150,12 +159,13 @@ public class form_kelola_pelanggan {
     // CREATE
     private static void tambah() {
         String nama = txtNama.getText().trim();
-        String nomor = txtNomor.getText().trim();
-        String pesan = validasi(nama, nomor);
+        String nomorAsli = txtNomor.getText().trim();
+        String pesan = validasi(nama, nomorAsli);
         if (pesan != null) {
             JOptionPane.showMessageDialog(frame, pesan);
             return;
         }
+        String nomor = normalisasi(nomorAsli);
         try (Connection c = conn();
              PreparedStatement ps = c.prepareStatement(
                  "INSERT INTO pelanggan(id, nama, nomor) VALUES(?,?,?)")) {
@@ -173,12 +183,13 @@ public class form_kelola_pelanggan {
     // UPDATE
     private static void ubah() {
         String nama = txtNama.getText().trim();
-        String nomor = txtNomor.getText().trim();
-        String pesan = validasi(nama, nomor);
+        String nomorAsli = txtNomor.getText().trim();
+        String pesan = validasi(nama, nomorAsli);
         if (pesan != null) {
             JOptionPane.showMessageDialog(frame, pesan);
             return;
         }
+        String nomor = normalisasi(nomorAsli);
         try (Connection c = conn();
              PreparedStatement ps = c.prepareStatement(
                  "UPDATE pelanggan SET nama = ?, nomor = ?, diupdate = now() WHERE id = ?")) {
@@ -231,7 +242,7 @@ public class form_kelola_pelanggan {
         t.setBounds(x, y, w, h);
     }
 
-    // Hanya menerima karakter yang cocok dengan regex, dan maksimal 'maks' karakter
+    // Hanya menerima isi kolom yang cocok dengan regex, dan maksimal 'maks' karakter
     private static void batasiInput(JTextField t, String regex, int maks) {
         ((AbstractDocument) t.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override
@@ -246,11 +257,11 @@ public class form_kelola_pelanggan {
                 if (text == null) {
                     text = "";
                 }
-                if (!text.matches(regex)) {
-                    return; // karakter tidak valid, tidak ditampilkan
-                }
-                if (fb.getDocument().getLength() - length + text.length() > maks) {
-                    return;
+                StringBuilder hasil = new StringBuilder(
+                    fb.getDocument().getText(0, fb.getDocument().getLength()));
+                hasil.replace(offset, offset + length, text);
+                if (!hasil.toString().matches(regex) || hasil.length() > maks) {
+                    return; // tidak valid, tidak ditampilkan
                 }
                 super.replace(fb, offset, length, text, attrs);
             }
@@ -313,7 +324,7 @@ public class form_kelola_pelanggan {
         kartu.add(label("Nomor Telepon", 30, 158, 200, 22, Font.BOLD, 14, TEKS));
         txtNomor = new JTextField();
         gayaInput(txtNomor, 30, 180, 440, 36);
-        batasiInput(txtNomor, "\\d*", 12); // hanya angka, maks 12 digit
+        batasiInput(txtNomor, "\\+?\\d*", 14); // angka, boleh diawali +, maks 14 karakter (+62 + 11 digit)
         kartu.add(txtNomor);
 
         // Tombol CRUD
@@ -340,7 +351,7 @@ public class form_kelola_pelanggan {
         kartu.add(cmbKategori);
 
         // Tabel (sel tidak bisa diedit langsung, kolom id disembunyikan)
-        String[] kolom = {"ID", "Nama", "Nomor", "Pemesanan", "Status", "Terdaftar"};
+        String[] kolom = {"ID", "Nama", "Nomor", "Pemesanan", "Status", "Terdaftar", "File Foto"};
         model = new DefaultTableModel(kolom, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -359,13 +370,13 @@ public class form_kelola_pelanggan {
         tabel.setShowVerticalLines(false);
         tabel.setIntercellSpacing(new Dimension(0, 1));
 
-        // Rata tengah untuk kolom pemesanan, status, terdaftar
+        // Rata tengah untuk kolom pemesanan, status, terdaftar, file foto
         DefaultTableCellRenderer tengah = new DefaultTableCellRenderer();
         tengah.setHorizontalAlignment(SwingConstants.CENTER);
-        for (int i = 2; i <= 4; i++) {
+        for (int i = 2; i <= 5; i++) {
             tabel.getColumnModel().getColumn(i).setCellRenderer(tengah);
         }
-        int[] lebar = {105, 100, 85, 60, 85};
+        int[] lebar = {90, 85, 60, 65, 75, 65};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
