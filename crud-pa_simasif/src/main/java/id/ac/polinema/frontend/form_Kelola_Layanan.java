@@ -39,13 +39,19 @@ public class form_Kelola_Layanan {
     static final Font FONT_ISI = new Font("Segoe UI", Font.PLAIN, 13);
 
     public static void main(String[] args) {
+        buka();
+    }
+
+    // Dipanggil dari dashboard
+    public static void buka() {
+        selectedRow = -1;
         JFrame frame = new JFrame();
         frame.setTitle("SIMASIF - Kelola Layanan");
         frame.getContentPane().setBackground(LATAR);
         frame.setSize(480, 650); // ukuran sama dengan form Upload File Fotografi
         frame.setLayout(null);
         frame.setResizable(false);
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
         // Kartu putih di tengah, seperti kotak login
         JPanel card = new JPanel(null);

@@ -165,7 +165,7 @@ public class form_kelola_pelanggan {
     // CREATE
     private static void tambah() {
         String nama = txtNama.getText().trim();
-        String nomorAsli = txtNomor.getText().trim();
+        String nomorAsli = txtNomor.getText().trim(); 
         String pesan = validasi(nama, nomorAsli);
         if (pesan != null) {
             JOptionPane.showMessageDialog(frame, pesan);
@@ -307,12 +307,24 @@ public class form_kelola_pelanggan {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(form_kelola_pelanggan::buatForm);
+        buka();
+    }
+
+    // Dipanggil dari dashboard
+    public static void buka() {
+        SwingUtilities.invokeLater(() -> {
+            // kalau sudah terbuka, cukup dimunculkan ke depan
+            if (frame != null && frame.isDisplayable()) {
+                frame.toFront();
+                return;
+            }
+            buatForm();
+        });
     }
 
     private static void buatForm() {
         frame = new JFrame("SIMASIF - Kelola Pelanggan");
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.setResizable(false);
         frame.getContentPane().setLayout(null);
         frame.getContentPane().setBackground(LATAR);
