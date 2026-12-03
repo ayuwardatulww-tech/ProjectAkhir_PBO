@@ -8,13 +8,13 @@ import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
-import id.ac.polinema.backend.DBHelper;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -37,6 +37,8 @@ import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
+
+import id.ac.polinema.backend.DBHelper;
 
 public class form_kelola_pelanggan {
 
@@ -307,7 +309,7 @@ public class form_kelola_pelanggan {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(form_kelola_pelanggan::buatForm);
+        form_login.requireLogin(() -> SwingUtilities.invokeLater(form_kelola_pelanggan::buatForm));
     }
 
     private static void buatForm() {
