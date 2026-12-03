@@ -43,7 +43,7 @@ public class form_Kelola_Layanan {
         JFrame frame = new JFrame();
         frame.setTitle("SIMASIF - Kelola Layanan");
         frame.getContentPane().setBackground(LATAR);
-        frame.getContentPane().setPreferredSize(new Dimension(540, 705));
+        frame.getContentPane().setPreferredSize(new Dimension(540, 554));
         frame.setLayout(null);
         frame.setResizable(false);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -52,59 +52,59 @@ public class form_Kelola_Layanan {
         JPanel card = new JPanel(null);
         card.setBackground(Color.WHITE);
         card.setBorder(new LineBorder(new Color(220, 224, 230)));
-        card.setBounds(30, 30, 480, 645);
+        card.setBounds(30, 20, 480, 514);
         frame.add(card);
 
         // Judul
         JLabel judul = new JLabel("Kelola Layanan", SwingConstants.CENTER);
         judul.setFont(new Font("Segoe UI", Font.BOLD, 24));
         judul.setForeground(BIRU);
-        judul.setBounds(30, 18, 420, 34);
+        judul.setBounds(30, 12, 420, 32);
         card.add(judul);
 
         JLabel subjudul = new JLabel("Tambah, ubah, atau hapus layanan studio", SwingConstants.CENTER);
         subjudul.setFont(FONT_ISI);
         subjudul.setForeground(TEKS_PUDAR);
-        subjudul.setBounds(30, 54, 420, 20);
+        subjudul.setBounds(30, 44, 420, 18);
         card.add(subjudul);
 
         // Nama Layanan (lebar penuh)
-        card.add(buatLabel("Nama Layanan *", 30, 90, 420));
-        JTextField txtNama = buatField(30, 112, 420);
+        card.add(buatLabel("Nama Layanan *", 30, 72, 420));
+        JTextField txtNama = buatField(30, 92, 420);
         card.add(txtNama);
 
         // Harga | Durasi
-        card.add(buatLabel("Harga (Rp) *", 30, 156, 200));
-        JTextField txtHarga = buatField(30, 178, 200);
+        card.add(buatLabel("Harga (Rp) *", 30, 128, 200));
+        JTextField txtHarga = buatField(30, 148, 200);
         card.add(txtHarga);
 
-        card.add(buatLabel("Durasi (menit) *", 250, 156, 200));
-        JTextField txtDurasi = buatField(250, 178, 200);
+        card.add(buatLabel("Durasi (menit) *", 250, 128, 200));
+        JTextField txtDurasi = buatField(250, 148, 200);
         card.add(txtDurasi);
 
-        JCheckBox chkMulai = buatCheck("Harga \"Mulai dari\"", false, 30, 214, 200);
+        JCheckBox chkMulai = buatCheck("Harga \"Mulai dari\"", false, 30, 180, 180);
         card.add(chkMulai);
 
         // Hasil | Maks
-        card.add(buatLabel("Hasil (hari), boleh kosong", 30, 246, 200));
-        JTextField txtHasil = buatField(30, 268, 200);
+        card.add(buatLabel("Hasil (hari), boleh kosong", 30, 208, 200));
+        JTextField txtHasil = buatField(30, 228, 200);
         card.add(txtHasil);
 
-        card.add(buatLabel("Maks. orang, boleh kosong", 250, 246, 200));
-        JTextField txtMaks = buatField(250, 268, 200);
+        card.add(buatLabel("Maks. orang, boleh kosong", 250, 208, 200));
+        JTextField txtMaks = buatField(250, 228, 200);
         card.add(txtMaks);
 
         // Poin hasil layanan
-        card.add(buatLabel("Poin hasil layanan", 30, 312, 420));
+        card.add(buatLabel("Poin hasil layanan", 30, 264, 420));
         JTextArea txtPoin = new JTextArea();
         txtPoin.setFont(FONT_ISI);
         txtPoin.setMargin(new java.awt.Insets(6, 8, 6, 8));
         JScrollPane scrollPoin = new JScrollPane(txtPoin);
         scrollPoin.setBorder(new LineBorder(GARIS));
-        scrollPoin.setBounds(30, 334, 420, 60);
+        scrollPoin.setBounds(30, 284, 420, 44);
         card.add(scrollPoin);
 
-        JCheckBox chkAktif = buatCheck("Tampilkan pada layanan publik", true, 30, 402, 300);
+        JCheckBox chkAktif = buatCheck("Tampilkan pada layanan publik", true, 215, 180, 235);
         card.add(chkAktif);
 
         // Tombol CRUD
@@ -115,9 +115,9 @@ public class form_Kelola_Layanan {
         btnUpdate.setEnabled(false);
         btnDelete.setEnabled(false);
 
-        btnCreate.setBounds(30, 436, 130, 40);
-        btnUpdate.setBounds(175, 436, 130, 40);
-        btnDelete.setBounds(320, 436, 130, 40);
+        btnCreate.setBounds(30, 340, 130, 36);
+        btnUpdate.setBounds(175, 340, 130, 36);
+        btnDelete.setBounds(320, 340, 130, 36);
 
         card.add(btnCreate);
         card.add(btnUpdate);
@@ -151,15 +151,15 @@ public class form_Kelola_Layanan {
         JScrollPane scrollPane = new JScrollPane(tabel);
         scrollPane.setBorder(new LineBorder(GARIS));
         scrollPane.getViewport().setBackground(Color.WHITE);
-        scrollPane.setBounds(30, 492, 310, 130);
+        scrollPane.setBounds(30, 388, 310, 110);
         card.add(scrollPane);
 
         // Tombol Edit dan View
         JButton btnEdit = buatTombol("Edit", BIRU, true);
         JButton btnView = buatTombol("View", BIRU, true);
 
-        btnEdit.setBounds(355, 492, 95, 36);
-        btnView.setBounds(355, 538, 95, 36);
+        btnEdit.setBounds(355, 388, 95, 32);
+        btnView.setBounds(355, 428, 95, 32);
 
         card.add(btnEdit);
         card.add(btnView);
@@ -281,7 +281,7 @@ public class form_Kelola_Layanan {
         field.setFont(FONT_ISI);
         field.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(GARIS), BorderFactory.createEmptyBorder(0, 8, 0, 8)));
-        field.setBounds(x, y, lebar, 32);
+        field.setBounds(x, y, lebar, 28);
         return field;
     }
 
