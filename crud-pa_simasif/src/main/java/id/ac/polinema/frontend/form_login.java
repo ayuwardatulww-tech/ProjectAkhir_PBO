@@ -114,18 +114,8 @@ public class form_login {
             }
 
             try (Connection connection = DBHelper.getConnection()) {
-                String table = DBHelper.getProperty("login.table", "users");
-                String usernameColumn = DBHelper.getProperty("login.username_column", "username");
-                String passwordColumn = DBHelper.getProperty("login.password_column", "password");
-
-                if (!table.matches("[a-zA-Z_][a-zA-Z0-9_]*")
-                    || !usernameColumn.matches("[a-zA-Z_][a-zA-Z0-9_]*")
-                    || !passwordColumn.matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
-                    throw new SQLException("Nama tabel atau kolom login tidak valid pada config.properties");
-                }
-
-                String sql = "SELECT 1 FROM " + table
-                    + " WHERE " + usernameColumn + " = ? AND " + passwordColumn + " = ?";
+                 String sql = "SELECT 1 FROM users WHERE email = ? "
+                    + "AND password_hash = crypt(?, password_hash) AND aktif = true";
 
                 try (PreparedStatement statement = connection.prepareStatement(sql)) {
                     statement.setString(1, username);
@@ -156,5 +146,8 @@ public class form_login {
 
         frame.getRootPane().setDefaultButton(btnLogin);
         frame.setVisible(true);
+
+        frame.dispose();        // tutup login
+        form_dashboard.buka();  // buka dashboard
     }
 }
