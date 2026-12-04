@@ -1,10 +1,13 @@
 package id.ac.polinema.frontend;
 
 import java.awt.Color;
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
@@ -327,63 +330,77 @@ public class form_kelola_pelanggan {
     private static void buatForm() {
         frame = new JFrame("SIMASIF - Kelola Pelanggan");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        frame.setResizable(false);
-        frame.getContentPane().setLayout(null);
-        frame.getContentPane().setBackground(LATAR);
-        frame.getContentPane().setPreferredSize(new Dimension(560, 630));
+        frame.setMinimumSize(new Dimension(1000, 650));
+        frame.setSize(1280, 800);
+        frame.setLocationRelativeTo(null);
 
-        // Kartu putih di tengah
-        JPanel kartu = new JPanel(null);
-        kartu.setBackground(Color.WHITE);
-        kartu.setBorder(BorderFactory.createLineBorder(new Color(0xE1E4EC)));
-        kartu.setBounds(30, 30, 500, 570);
-        frame.add(kartu);
+        JPanel content = new JPanel(new BorderLayout(0, 18));
+        content.setBackground(LATAR);
+        content.setBorder(BorderFactory.createEmptyBorder(26, 32, 24, 32));
+        frame.setContentPane(content);
 
-        // Judul
-        JLabel judul = label("SIMASIF", 0, 15, 500, 42, Font.BOLD, 28, BIRU);
-        judul.setHorizontalAlignment(SwingConstants.CENTER);
-        kartu.add(judul);
-        JLabel sub = label("Data Pelanggan Studio", 0, 58, 500, 22, Font.PLAIN, 14, ABU);
-        sub.setHorizontalAlignment(SwingConstants.CENTER);
-        kartu.add(sub);
+        JLabel judul = label("Kelola Pelanggan", 0, 0, 0, 34, Font.BOLD, 26, BIRU);
+        JLabel sub = label("Tambah, cari, dan kelola data pelanggan studio", 0, 0, 0, 22,
+                Font.PLAIN, 14, ABU);
+        JPanel titlePanel = new JPanel(new BorderLayout(0, 4));
+        titlePanel.setOpaque(false);
+        titlePanel.add(judul, BorderLayout.NORTH);
+        titlePanel.add(sub, BorderLayout.CENTER);
 
-        // Input
-        kartu.add(label("Nama", 30, 92, 200, 22, Font.BOLD, 14, TEKS));
         txtNama = new JTextField();
-        gayaInput(txtNama, 30, 114, 440, 36);
+        gayaInput(txtNama, 0, 0, 200, 38);
         batasiInput(txtNama, "[\\p{L} .'-]*", 100); // hanya huruf
-        kartu.add(txtNama);
-
-        kartu.add(label("Nomor Telepon", 30, 158, 200, 22, Font.BOLD, 14, TEKS));
         txtNomor = new JTextField();
-        gayaInput(txtNomor, 30, 180, 440, 36);
+        gayaInput(txtNomor, 0, 0, 200, 38);
         batasiInput(txtNomor, "\\+?\\d*", 14); // angka, boleh diawali +, maks 14 karakter (+62 + 11 digit)
-        kartu.add(txtNomor);
 
-        // Tombol CRUD
-        btnTambah = tombol("Tambah", 30, 228, 101, 36, true);
-        btnUbah = tombol("Ubah", 143, 228, 101, 36, false);
-        btnHapus = tombol("Hapus", 256, 228, 101, 36, false);
-        JButton btnReset = tombol("Reset", 369, 228, 101, 36, false);
-        kartu.add(btnTambah);
-        kartu.add(btnUbah);
-        kartu.add(btnHapus);
-        kartu.add(btnReset);
+        JPanel formFields = new JPanel(new GridLayout(1, 2, 16, 0));
+        formFields.setOpaque(false);
+        formFields.add(fieldPanel("Nama", txtNama));
+        formFields.add(fieldPanel("Nomor Telepon", txtNomor));
 
-        // Pencarian
-        kartu.add(label("Cari", 30, 276, 200, 22, Font.BOLD, 14, TEKS));
+        btnTambah = tombol("Tambah", 0, 0, 112, 38, true);
+        btnUbah = tombol("Ubah", 0, 0, 112, 38, false);
+        btnHapus = tombol("Hapus", 0, 0, 112, 38, false);
+        JButton btnReset = tombol("Reset", 0, 0, 112, 38, false);
+        JPanel crudButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        crudButtons.setOpaque(false);
+        crudButtons.add(btnTambah);
+        crudButtons.add(btnUbah);
+        crudButtons.add(btnHapus);
+        crudButtons.add(btnReset);
+
         txtCari = new JTextField();
-        gayaInput(txtCari, 30, 298, 275, 36);
-        kartu.add(txtCari);
+        gayaInput(txtCari, 0, 0, 200, 38);
         cmbKategori = new JComboBox<>(new String[]{"Semua Kategori", "Baru", "Aktif", "Nonaktif"});
-        cmbKategori.setBounds(315, 298, 125, 36);
         cmbKategori.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         cmbKategori.setBackground(Color.WHITE);
         cmbKategori.setForeground(TEKS);
         cmbKategori.setBorder(BorderFactory.createLineBorder(GARIS));
-        kartu.add(cmbKategori);
+        cmbKategori.setPreferredSize(new Dimension(180, 38));
 
-        // Tabel (sel tidak bisa diedit langsung, kolom id disembunyikan)
+        JPanel search = new JPanel(new BorderLayout(10, 0));
+        search.setOpaque(false);
+        search.add(new JLabel("Cari nama / nomor:"), BorderLayout.WEST);
+        search.add(txtCari, BorderLayout.CENTER);
+        search.add(cmbKategori, BorderLayout.EAST);
+
+        JPanel actions = new JPanel(new BorderLayout(12, 0));
+        actions.setOpaque(false);
+        actions.add(crudButtons, BorderLayout.WEST);
+        actions.add(search, BorderLayout.CENTER);
+
+        JPanel controls = new JPanel(new BorderLayout(0, 12));
+        controls.setOpaque(false);
+        controls.add(formFields, BorderLayout.NORTH);
+        controls.add(actions, BorderLayout.CENTER);
+
+        JPanel top = new JPanel(new BorderLayout(0, 16));
+        top.setOpaque(false);
+        top.add(titlePanel, BorderLayout.NORTH);
+        top.add(controls, BorderLayout.CENTER);
+        content.add(top, BorderLayout.NORTH);
+
         String[] kolom = {"ID", "Nama", "Nomor", "Pemesanan", "Status", "Terdaftar", "File Foto"};
         model = new DefaultTableModel(kolom, 0) {
             @Override
@@ -396,7 +413,7 @@ public class form_kelola_pelanggan {
         tabel.removeColumn(tabel.getColumnModel().getColumn(0));
         tabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tabel.setForeground(TEKS);
-        tabel.setRowHeight(26);
+        tabel.setRowHeight(34);
         tabel.setGridColor(new Color(0xE9ECF3));
         tabel.setSelectionBackground(new Color(0xDCE6FF));
         tabel.setSelectionForeground(TEKS);
@@ -425,28 +442,26 @@ public class form_kelola_pelanggan {
         };
         tabel.getColumnModel().getColumn(5).setCellRenderer(aksiUpload);
 
-        int[] lebar = {90, 85, 60, 65, 75, 65};
+        int[] lebar = {240, 190, 130, 130, 145, 130};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
 
-        JTableHeader header = tabel.getTableHeader();
-        header.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        header.setBackground(PANEL);
-        header.setForeground(TEKS);
-        header.setReorderingAllowed(false);
-        header.setPreferredSize(new Dimension(100, 30));
-        ((DefaultTableCellRenderer) header.getDefaultRenderer()).setHorizontalAlignment(SwingConstants.CENTER);
+        JTableHeader tableHeader = tabel.getTableHeader();
+        tableHeader.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tableHeader.setBackground(PANEL);
+        tableHeader.setForeground(TEKS);
+        tableHeader.setReorderingAllowed(false);
+        tableHeader.setPreferredSize(new Dimension(100, 40));
+        ((DefaultTableCellRenderer) tableHeader.getDefaultRenderer()).setHorizontalAlignment(SwingConstants.CENTER);
 
         JScrollPane scrollPane = new JScrollPane(tabel);
         scrollPane.setBorder(BorderFactory.createLineBorder(GARIS));
         scrollPane.getViewport().setBackground(Color.WHITE);
-        scrollPane.setBounds(30, 346, 440, 180);
-        kartu.add(scrollPane);
+        content.add(scrollPane, BorderLayout.CENTER);
 
-        lblInfo = label("", 30, 534, 440, 22, Font.PLAIN, 12, ABU);
-        lblInfo.setHorizontalAlignment(SwingConstants.CENTER);
-        kartu.add(lblInfo);
+        lblInfo = label("", 0, 0, 0, 22, Font.PLAIN, 13, ABU);
+        content.add(lblInfo, BorderLayout.SOUTH);
 
         // Klik baris: isi input, aktifkan Ubah dan Hapus
         tabel.getSelectionModel().addListSelectionListener(e -> {
@@ -509,11 +524,19 @@ public class form_kelola_pelanggan {
             }
         });
 
-        frame.pack();
         frame.setLocationRelativeTo(null);
+        frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
         resetForm();
         frame.setVisible(true);
         muatData();
+    }
+
+    private static JPanel fieldPanel(String title, JTextField field) {
+        JPanel panel = new JPanel(new BorderLayout(0, 6));
+        panel.setOpaque(false);
+        panel.add(label(title, 0, 0, 0, 20, Font.BOLD, 13, TEKS), BorderLayout.NORTH);
+        panel.add(field, BorderLayout.CENTER);
+        return panel;
     }
     
 }

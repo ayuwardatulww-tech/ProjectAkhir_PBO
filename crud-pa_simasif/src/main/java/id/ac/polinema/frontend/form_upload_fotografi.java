@@ -1,7 +1,9 @@
 package id.ac.polinema.frontend;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -90,13 +92,14 @@ public class form_upload_fotografi {
         Color teksAbu = new Color(107, 114, 128);
 
         JFrame frame = new JFrame();
-        frame.setSize(480, 595);
+        frame.setSize(1000, 720);
+        frame.setMinimumSize(new Dimension(620, 600));
         frame.setTitle("SIMASIF - Upload File Fotografi");
         frame.setLocationRelativeTo(null);
         // Kalau dibuka dari form lain, menutup jendela ini tidak mematikan seluruh aplikasi
         frame.setDefaultCloseOperation(pelangganId != null ? JFrame.DISPOSE_ON_CLOSE : JFrame.EXIT_ON_CLOSE);
-        frame.setResizable(false);
-        frame.setLayout(null);
+        frame.setResizable(true);
+        frame.setLayout(new GridBagLayout());
         frame.getContentPane().setBackground(latar);
 
         // id pegawai yang login (sementara dari seed)
@@ -105,8 +108,8 @@ public class form_upload_fotografi {
         // kartu putih
         JPanel card = new JPanel();
         card.setLayout(null);
+        card.setPreferredSize(new Dimension(385, 485));
         card.setBackground(Color.WHITE);
-        card.setBounds(40, 30, 385, 485);
         card.setBorder(BorderFactory.createLineBorder(garisCard));
         frame.add(card);
 

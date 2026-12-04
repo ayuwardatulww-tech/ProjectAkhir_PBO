@@ -1,10 +1,14 @@
 package id.ac.polinema.frontend;
 
 import java.awt.Color;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -67,100 +71,96 @@ public class form_Kelola_Layanan {
         JFrame frame = new JFrame();
         frame.setTitle("SIMASIF - Kelola Layanan");
         frame.getContentPane().setBackground(LATAR);
-        frame.setSize(480, 650); // ukuran sama dengan form Upload File Fotografi
-        frame.setLayout(null);
-        frame.setResizable(false);
+        frame.setMinimumSize(new Dimension(1000, 650));
+        frame.setSize(1360, 820);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
-        // Kartu putih di tengah, seperti kotak login
-        JPanel card = new JPanel(null);
-        card.setBackground(Color.WHITE);
-        card.setBorder(new LineBorder(new Color(220, 224, 230)));
-        card.setBounds(40, 30, 385, 540);
-        frame.add(card);
+        JPanel content = new JPanel(new BorderLayout(18, 18));
+        content.setBackground(LATAR);
+        content.setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
+        frame.setContentPane(content);
 
-        // Judul
-        JLabel judul = new JLabel("Kelola Layanan", SwingConstants.CENTER);
-        judul.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        JLabel judul = new JLabel("Kelola Layanan");
+        judul.setFont(new Font("Segoe UI", Font.BOLD, 26));
         judul.setForeground(BIRU);
-        judul.setBounds(30, 14, 325, 32);
-        card.add(judul);
-
-        JLabel subjudul = new JLabel("Tambah, ubah, atau hapus layanan studio", SwingConstants.CENTER);
+        JLabel subjudul = new JLabel("Tambah, ubah, atau hapus layanan studio");
         subjudul.setFont(FONT_ISI);
         subjudul.setForeground(TEKS_PUDAR);
-        subjudul.setBounds(30, 46, 325, 18);
-        card.add(subjudul);
+        JPanel header = new JPanel(new BorderLayout(0, 4));
+        header.setOpaque(false);
+        header.add(judul, BorderLayout.NORTH);
+        header.add(subjudul, BorderLayout.CENTER);
+        content.add(header, BorderLayout.NORTH);
 
-        // Nama Layanan (lebar penuh)
-        card.add(buatLabel("Nama Layanan *", 30, 70, 325));
         JTextField txtNama = buatField(30, 90, 325);
-        card.add(txtNama);
         JLabel wrnNama = buatPeringatan(30, 119, 325);
-        card.add(wrnNama);
         pasangFilter(txtNama, wrnNama, true, "Nama layanan hanya boleh berisi huruf!", 0, 0, null);
 
-        // Harga | Durasi
-        card.add(buatLabel("Harga (Rp) *", 30, 138, 155));
         JTextField txtHarga = buatField(30, 158, 155);
-        card.add(txtHarga);
         JLabel wrnHarga = buatPeringatan(30, 187, 155);
-        card.add(wrnHarga);
         pasangFilter(txtHarga, wrnHarga, false, "Hanya boleh angka!", 9, 0, null);
 
-        card.add(buatLabel("Durasi (menit) *", 200, 138, 155));
         JTextField txtDurasi = buatField(200, 158, 155);
-        card.add(txtDurasi);
         JLabel wrnDurasi = buatPeringatan(200, 187, 155);
-        card.add(wrnDurasi);
         pasangFilter(txtDurasi, wrnDurasi, false, "Hanya boleh angka!", 3, DURASI_MAKS,
                 "Maksimal " + DURASI_MAKS + " menit!");
 
-        // Hasil | Maks
-        card.add(buatLabel("Hasil (hari), opsional", 30, 230, 155));
         JTextField txtHasil = buatField(30, 250, 155);
-        card.add(txtHasil);
         JLabel wrnHasil = buatPeringatan(30, 279, 155);
-        card.add(wrnHasil);
         pasangFilter(txtHasil, wrnHasil, false, "Hanya boleh angka!", 9, 0, null);
 
-        card.add(buatLabel("Maks. orang, opsional", 200, 230, 155));
         JTextField txtMaks = buatField(200, 250, 155);
-        card.add(txtMaks);
         JLabel wrnMaks = buatPeringatan(200, 279, 155);
-        card.add(wrnMaks);
         pasangFilter(txtMaks, wrnMaks, false, "Hanya boleh angka!", 9, 0, null);
 
-        // Poin hasil layanan
-        card.add(buatLabel("Deskripsi", 30, 298, 325));
         JTextArea txtPoin = new JTextArea();
         txtPoin.setFont(FONT_ISI);
         txtPoin.setMargin(new java.awt.Insets(6, 8, 6, 8));
         JScrollPane scrollPoin = new JScrollPane(txtPoin);
         scrollPoin.setBorder(new LineBorder(GARIS));
-        scrollPoin.setBounds(30, 318, 325, 44);
-        card.add(scrollPoin);
+
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new javax.swing.BoxLayout(formPanel, javax.swing.BoxLayout.Y_AXIS));
+        formPanel.setOpaque(false);
+        formPanel.setPreferredSize(new Dimension(430, 0));
+        formPanel.add(fieldPanel("Nama Layanan *", txtNama, wrnNama));
+        JPanel hargaDurasi = new JPanel(new GridLayout(1, 2, 12, 0));
+        hargaDurasi.setOpaque(false);
+        hargaDurasi.add(fieldPanel("Harga (Rp) *", txtHarga, wrnHarga));
+        hargaDurasi.add(fieldPanel("Durasi (menit) *", txtDurasi, wrnDurasi));
+        formPanel.add(hargaDurasi);
+        JPanel hasilMaks = new JPanel(new GridLayout(1, 2, 12, 0));
+        hasilMaks.setOpaque(false);
+        hasilMaks.add(fieldPanel("Hasil (hari), opsional", txtHasil, wrnHasil));
+        hasilMaks.add(fieldPanel("Maks. orang, opsional", txtMaks, wrnMaks));
+        formPanel.add(hasilMaks);
+        JPanel deskripsi = new JPanel(new BorderLayout(0, 5));
+        deskripsi.setOpaque(false);
+        deskripsi.add(buatLabel("Deskripsi", 0, 0, 0), BorderLayout.NORTH);
+        deskripsi.add(scrollPoin, BorderLayout.CENTER);
+        deskripsi.setPreferredSize(new Dimension(400, 110));
+        deskripsi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
+        formPanel.add(deskripsi);
 
         JCheckBox chkAktif = buatCheck("Tampilkan pada layanan publik", true, 30, 366, 300);
-        card.add(chkAktif);
-
-        // Tombol CRUD
+        chkAktif.setAlignmentX(0.0f);
+        formPanel.add(chkAktif);
         JButton btnCreate = buatTombol("Create", BIRU, false);
         JButton btnUpdate = buatTombol("Update", BIRU, false);
         JButton btnDelete = buatTombol("Delete", MERAH, false);
-
         btnUpdate.setEnabled(false);
         btnDelete.setEnabled(false);
+        btnCreate.setPreferredSize(new Dimension(112, 38));
+        btnUpdate.setPreferredSize(new Dimension(112, 38));
+        btnDelete.setPreferredSize(new Dimension(112, 38));
+        JPanel crudButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        crudButtons.setOpaque(false);
+        crudButtons.add(btnCreate);
+        crudButtons.add(btnUpdate);
+        crudButtons.add(btnDelete);
+        crudButtons.setAlignmentX(0.0f);
+        formPanel.add(crudButtons);
 
-        btnCreate.setBounds(30, 398, 100, 36);
-        btnUpdate.setBounds(143, 398, 100, 36);
-        btnDelete.setBounds(255, 398, 100, 36);
-
-        card.add(btnCreate);
-        card.add(btnUpdate);
-        card.add(btnDelete);
-
-        // Tabel (sel tidak bisa diedit langsung)
         String[] kolom = {"Nama", "Harga", "Durasi", "Hasil", "Maks", "Deskripsi", "Publik", "ID", "Jenis"};
         model = new DefaultTableModel(kolom, 0) {
             @Override
@@ -169,10 +169,11 @@ public class form_Kelola_Layanan {
             }
         };
         tabel = new JTable(model);
-        tabel.setAutoResizeMode(JTable.AUTO_RESIZE_OFF); // bisa digeser ke samping
+        tabel.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         tabel.setFont(FONT_ISI);
         tabel.setForeground(TEKS);
-        tabel.setRowHeight(26);
+        tabel.setRowHeight(34);
+        tabel.setFillsViewportHeight(true);
         tabel.setGridColor(new Color(230, 233, 238));
         tabel.setSelectionBackground(new Color(219, 230, 255));
         tabel.setSelectionForeground(TEKS);
@@ -182,7 +183,7 @@ public class form_Kelola_Layanan {
         tabel.getTableHeader().setReorderingAllowed(false);
         tabel.removeColumn(tabel.getColumnModel().getColumn(8)); // sembunyikan Jenis
         tabel.removeColumn(tabel.getColumnModel().getColumn(7)); // sembunyikan ID
-        int[] lebar = {130, 80, 80, 60, 60, 200, 60};
+        int[] lebar = {190, 110, 110, 100, 100, 320, 100};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
@@ -190,18 +191,25 @@ public class form_Kelola_Layanan {
         JScrollPane scrollPane = new JScrollPane(tabel);
         scrollPane.setBorder(new LineBorder(GARIS));
         scrollPane.getViewport().setBackground(Color.WHITE);
-        scrollPane.setBounds(30, 444, 219, 84);
-        card.add(scrollPane);
-
-        // Tombol Edit dan View
         JButton btnEdit = buatTombol("Edit", BIRU, true);
         JButton btnView = buatTombol("View", BIRU, true);
+        btnEdit.setPreferredSize(new Dimension(100, 36));
+        btnView.setPreferredSize(new Dimension(100, 36));
+        JPanel tableActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        tableActions.setOpaque(false);
+        tableActions.add(btnEdit);
+        tableActions.add(btnView);
+        JPanel tablePanel = new JPanel(new BorderLayout(0, 12));
+        tablePanel.setOpaque(false);
+        tablePanel.add(new JLabel("Daftar layanan"), BorderLayout.NORTH);
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
+        tablePanel.add(tableActions, BorderLayout.SOUTH);
 
-        btnEdit.setBounds(260, 444, 95, 30);
-        btnView.setBounds(260, 480, 95, 30);
-
-        card.add(btnEdit);
-        card.add(btnView);
+        JPanel workspace = new JPanel(new BorderLayout(20, 0));
+        workspace.setOpaque(false);
+        workspace.add(formPanel, BorderLayout.WEST);
+        workspace.add(tablePanel, BorderLayout.CENTER);
+        content.add(workspace, BorderLayout.CENTER);
 
         // Mengembalikan form ke keadaan awal
         Runnable resetForm = () -> {
@@ -313,8 +321,20 @@ public class form_Kelola_Layanan {
         });
 
         frame.setLocationRelativeTo(null);
+        frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
         frame.setVisible(true);
         muatData(frame);
+    }
+
+    private static JPanel fieldPanel(String title, JTextField field, JLabel warning) {
+        JPanel panel = new JPanel(new BorderLayout(0, 4));
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        panel.add(buatLabel(title, 0, 0, 0), BorderLayout.NORTH);
+        panel.add(field, BorderLayout.CENTER);
+        warning.setPreferredSize(new Dimension(100, 14));
+        panel.add(warning, BorderLayout.SOUTH);
+        return panel;
     }
 
     // ===== Database =====

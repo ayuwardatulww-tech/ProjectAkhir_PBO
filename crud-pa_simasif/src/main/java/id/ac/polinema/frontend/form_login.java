@@ -2,6 +2,8 @@ package id.ac.polinema.frontend;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.GridBagLayout;
+import java.awt.Dimension;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -37,15 +39,16 @@ public class form_login {
 
     public static void main(String[] args) {
         JFrame frame = new JFrame("SIMASIF - Login");
-        frame.setSize(440, 430);
-        frame.setResizable(false);
+        frame.setSize(1000, 720);
+        frame.setMinimumSize(new Dimension(560, 480));
+        frame.setResizable(true);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.getContentPane().setBackground(new Color(245, 247, 250));
-        frame.setLayout(null);
+        frame.setLayout(new GridBagLayout());
 
         JPanel card = new JPanel();
-        card.setBounds(50, 35, 340, 330);
+        card.setPreferredSize(new Dimension(340, 330));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(new Color(220, 225, 232)),
