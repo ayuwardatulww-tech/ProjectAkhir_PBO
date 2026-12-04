@@ -515,4 +515,5 @@ public class form_kelola_pelanggan {
         frame.setVisible(true);
         muatData();
     }
+    
 }

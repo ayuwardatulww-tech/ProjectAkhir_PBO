@@ -428,4 +428,5 @@ public class form_Kelola_Layanan {
     static String yaTidak(boolean nilai) {
         return nilai ? "Ya" : "Tidak";
     }
+    
 }

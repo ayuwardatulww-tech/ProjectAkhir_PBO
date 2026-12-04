@@ -303,4 +303,5 @@ public class form_upload_fotografi {
 
         frame.setVisible(true);
     }
+    
 }
