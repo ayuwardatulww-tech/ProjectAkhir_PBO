@@ -76,6 +76,11 @@ public class form_upload_fotografi {
 
     // Dipanggil dari form Kelola Pelanggan (atau main dengan null)
     public static void buka(String pelangganId, String namaPelanggan) {
+        if (!LoginSession.isAuthenticated()) {
+            form_login.requireLogin(() -> buka(pelangganId, namaPelanggan));
+            return;
+        }
+
         // warna (disamakan dengan form login)
         Color biru = new Color(41, 98, 255);
         Color latar = new Color(245, 246, 250);

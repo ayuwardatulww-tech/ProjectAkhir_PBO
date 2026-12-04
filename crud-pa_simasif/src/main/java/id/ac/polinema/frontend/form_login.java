@@ -21,6 +21,20 @@ import javax.swing.SwingConstants;
 import id.ac.polinema.backend.DBHelper;
 
 public class form_login {
+    private static Runnable pendingAction;
+
+    public static void requireLogin(Runnable onLoginSuccess) {
+        if (LoginSession.isAuthenticated()) {
+            if (onLoginSuccess != null) {
+                onLoginSuccess.run();
+            }
+            return;
+        }
+
+        pendingAction = onLoginSuccess;
+        main(new String[0]);
+    }
+
     public static void main(String[] args) {
         JFrame frame = new JFrame("SIMASIF - Login");
         frame.setSize(440, 430);
@@ -52,7 +66,7 @@ public class form_login {
         lblSubJudul.setForeground(new Color(110, 115, 125));
         card.add(lblSubJudul);
 
-        JLabel lblUsername = new JLabel("Username");
+        JLabel lblUsername = new JLabel("Username / Email");
         lblUsername.setBounds(25, 90, 290, 20);
         lblUsername.setFont(new Font("Segoe UI", Font.BOLD, 13));
         card.add(lblUsername);
@@ -114,8 +128,19 @@ public class form_login {
             }
 
             try (Connection connection = DBHelper.getConnection()) {
-                 String sql = "SELECT 1 FROM users WHERE email = ? "
-                    + "AND password_hash = crypt(?, password_hash) AND aktif = true";
+                String table = DBHelper.getProperty("login.table", "users");
+                String usernameColumn = DBHelper.getProperty("login.username_column", "email");
+                String passwordColumn = DBHelper.getProperty("login.password_column", "password_hash");
+
+                if (!table.matches("[a-zA-Z_][a-zA-Z0-9_]*")
+                    || !usernameColumn.matches("[a-zA-Z_][a-zA-Z0-9_]*")
+                    || !passwordColumn.matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
+                    throw new SQLException("Nama tabel atau kolom login tidak valid pada config.properties");
+                }
+
+                // password di database tersimpan bcrypt, dicocokkan lewat crypt() milik pgcrypto
+                String sql = "SELECT 1 FROM " + table
+                    + " WHERE " + usernameColumn + " = ? AND " + passwordColumn + " = crypt(?, " + passwordColumn + ")";
 
                 try (PreparedStatement statement = connection.prepareStatement(sql)) {
                     statement.setString(1, username);
@@ -123,10 +148,20 @@ public class form_login {
 
                     try (ResultSet result = statement.executeQuery()) {
                         if (result.next()) {
+                            LoginSession.login(username);
                             JOptionPane.showMessageDialog(frame,
                                 "Login berhasil untuk pengguna: " + username,
                                 "Login Berhasil",
                                 JOptionPane.INFORMATION_MESSAGE);
+                            frame.dispose();
+
+                            Runnable action = pendingAction;
+                            pendingAction = null;
+                            if (action != null) {
+                                action.run();
+                            } else {
+                                form_dashboard.buka();
+                            }
                         } else {
                             JOptionPane.showMessageDialog(frame,
                                 "Username atau password salah.",
@@ -146,8 +181,5 @@ public class form_login {
 
         frame.getRootPane().setDefaultButton(btnLogin);
         frame.setVisible(true);
-
-        frame.dispose();        // tutup login
-        form_dashboard.buka();  // buka dashboard
     }
 }

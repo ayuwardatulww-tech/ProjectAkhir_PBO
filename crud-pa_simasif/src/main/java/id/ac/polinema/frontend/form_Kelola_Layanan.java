@@ -39,7 +39,7 @@ public class form_Kelola_Layanan {
     static final Font FONT_ISI = new Font("Segoe UI", Font.PLAIN, 13);
 
     public static void main(String[] args) {
-        buka();
+        form_login.requireLogin(form_Kelola_Layanan::buka);
     }
 
     // Dipanggil dari dashboard

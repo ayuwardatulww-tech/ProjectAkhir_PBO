@@ -4,5 +4,5 @@ db.password=
 
 # Sesuaikan nama tabel dan kolom akun jika berbeda
 login.table=users
-login.username_column=username
-login.password_column=password
+login.username_column=email
+login.password_column=password_hash
