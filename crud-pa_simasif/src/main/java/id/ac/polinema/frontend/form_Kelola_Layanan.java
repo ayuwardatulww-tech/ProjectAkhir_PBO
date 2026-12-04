@@ -5,6 +5,12 @@ import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -27,10 +33,12 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
 import javax.swing.table.DefaultTableModel;
 
+import id.ac.polinema.backend.DBHelper;
+
 public class form_Kelola_Layanan {
     static DefaultTableModel model;
     static JTable tabel;
-    static int selectedRow = -1; // atribut kelas, supaya bisa dipakai di lambda
+    static String selectedId = null; // id layanan yang sedang diedit
 
     static final int DURASI_MAKS = 120; // batas durasi layanan (menit)
 
@@ -50,7 +58,12 @@ public class form_Kelola_Layanan {
 
     // Dipanggil dari dashboard
     public static void buka() {
-        selectedRow = -1;
+        buka(null);
+    }
+
+    // setelahBerubah dijalankan setiap data berubah, misalnya untuk memuat ulang dashboard
+    public static void buka(Runnable setelahBerubah) {
+        selectedId = null;
         JFrame frame = new JFrame();
         frame.setTitle("SIMASIF - Kelola Layanan");
         frame.getContentPane().setBackground(LATAR);
@@ -103,9 +116,6 @@ public class form_Kelola_Layanan {
         pasangFilter(txtDurasi, wrnDurasi, false, "Hanya boleh angka!", 3, DURASI_MAKS,
                 "Maksimal " + DURASI_MAKS + " menit!");
 
-        JCheckBox chkMulai = buatCheck("Harga \"Mulai dari\"", false, 30, 202, 180);
-        card.add(chkMulai);
-
         // Hasil | Maks
         card.add(buatLabel("Hasil (hari), opsional", 30, 230, 155));
         JTextField txtHasil = buatField(30, 250, 155);
@@ -122,7 +132,7 @@ public class form_Kelola_Layanan {
         pasangFilter(txtMaks, wrnMaks, false, "Hanya boleh angka!", 9, 0, null);
 
         // Poin hasil layanan
-        card.add(buatLabel("Poin hasil layanan", 30, 298, 325));
+        card.add(buatLabel("Deskripsi", 30, 298, 325));
         JTextArea txtPoin = new JTextArea();
         txtPoin.setFont(FONT_ISI);
         txtPoin.setMargin(new java.awt.Insets(6, 8, 6, 8));
@@ -151,14 +161,13 @@ public class form_Kelola_Layanan {
         card.add(btnDelete);
 
         // Tabel (sel tidak bisa diedit langsung)
-        String[] kolom = {"Nama", "Harga", "Mulai", "Durasi", "Hasil", "Maks", "Poin", "Publik"};
+        String[] kolom = {"Nama", "Harga", "Durasi", "Hasil", "Maks", "Deskripsi", "Publik", "ID", "Jenis"};
         model = new DefaultTableModel(kolom, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
-        isiDataDummy();
         tabel = new JTable(model);
         tabel.setAutoResizeMode(JTable.AUTO_RESIZE_OFF); // bisa digeser ke samping
         tabel.setFont(FONT_ISI);
@@ -171,7 +180,9 @@ public class form_Kelola_Layanan {
         tabel.getTableHeader().setBackground(LATAR);
         tabel.getTableHeader().setForeground(TEKS);
         tabel.getTableHeader().setReorderingAllowed(false);
-        int[] lebar = {130, 80, 60, 70, 60, 60, 160, 60};
+        tabel.removeColumn(tabel.getColumnModel().getColumn(8)); // sembunyikan Jenis
+        tabel.removeColumn(tabel.getColumnModel().getColumn(7)); // sembunyikan ID
+        int[] lebar = {130, 80, 80, 60, 60, 200, 60};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
@@ -200,13 +211,21 @@ public class form_Kelola_Layanan {
             txtHasil.setText("");
             txtMaks.setText("");
             txtPoin.setText("");
-            chkMulai.setSelected(false);
             chkAktif.setSelected(true);
-            selectedRow = -1;
+            selectedId = null;
             tabel.clearSelection();
             btnCreate.setEnabled(true);
             btnUpdate.setEnabled(false);
             btnDelete.setEnabled(false);
+        };
+
+        // dijalankan setelah tambah/ubah/hapus berhasil
+        Runnable selesai = () -> {
+            resetForm.run();
+            muatData(frame);
+            if (setelahBerubah != null) {
+                setelahBerubah.run();
+            }
         };
 
         // CREATE
@@ -217,11 +236,11 @@ public class form_Kelola_Layanan {
                 JOptionPane.showMessageDialog(frame, pesan);
                 return;
             }
-
-            model.addRow(new Object[]{txtNama.getText().trim(), txtHarga.getText().trim(),
-                yaTidak(chkMulai.isSelected()), txtDurasi.getText().trim(), txtHasil.getText().trim(),
-                txtMaks.getText().trim(), txtPoin.getText().trim(), yaTidak(chkAktif.isSelected())});
-            resetForm.run();
+            if (simpan(frame, null, txtNama.getText(), txtHarga.getText(), txtDurasi.getText(),
+                    txtHasil.getText(), txtMaks.getText(), txtPoin.getText(), chkAktif.isSelected())) {
+                JOptionPane.showMessageDialog(frame, "Layanan berhasil ditambahkan!");
+                selesai.run();
+            }
         });
 
         // VIEW
@@ -234,7 +253,7 @@ public class form_Kelola_Layanan {
             }
 
             StringBuilder detail = new StringBuilder();
-            for (int i = 0; i < model.getColumnCount(); i++) {
+            for (int i = 0; i < 7; i++) {
                 detail.append(model.getColumnName(i)).append(" : ").append(model.getValueAt(row, i)).append("\n");
             }
             JOptionPane.showMessageDialog(frame, detail.toString(), "Detail Data",
@@ -250,15 +269,19 @@ public class form_Kelola_Layanan {
                 return;
             }
 
-            selectedRow = row;
+            if (!"tunggal".equals(model.getValueAt(row, 8))) {
+                JOptionPane.showMessageDialog(frame, "Form ini hanya bisa mengubah jenis harga tunggal.");
+                return;
+            }
+            selectedId = model.getValueAt(row, 7).toString();
             txtNama.setText(model.getValueAt(row, 0).toString());
             txtHarga.setText(model.getValueAt(row, 1).toString());
-            chkMulai.setSelected(model.getValueAt(row, 2).equals("Ya"));
-            txtDurasi.setText(model.getValueAt(row, 3).toString());
-            txtHasil.setText(model.getValueAt(row, 4).toString());
-            txtMaks.setText(model.getValueAt(row, 5).toString());
-            txtPoin.setText(model.getValueAt(row, 6).toString());
-            chkAktif.setSelected(model.getValueAt(row, 7).equals("Ya"));
+            String[] durasi = model.getValueAt(row, 2).toString().split(" ");
+            txtDurasi.setText(durasi[1].equalsIgnoreCase("Menit") ? durasi[0] : "");
+            txtHasil.setText(model.getValueAt(row, 3).toString());
+            txtMaks.setText(model.getValueAt(row, 4).toString());
+            txtPoin.setText(model.getValueAt(row, 5).toString());
+            chkAktif.setSelected(model.getValueAt(row, 6).equals("Ya"));
 
             btnCreate.setEnabled(false);
             btnUpdate.setEnabled(true);
@@ -273,40 +296,126 @@ public class form_Kelola_Layanan {
                 JOptionPane.showMessageDialog(frame, pesan);
                 return;
             }
-
-            Object[] data = {txtNama.getText().trim(), txtHarga.getText().trim(),
-                yaTidak(chkMulai.isSelected()), txtDurasi.getText().trim(), txtHasil.getText().trim(),
-                txtMaks.getText().trim(), txtPoin.getText().trim(), yaTidak(chkAktif.isSelected())};
-            for (int i = 0; i < data.length; i++) {
-                model.setValueAt(data[i], selectedRow, i);
+            if (simpan(frame, selectedId, txtNama.getText(), txtHarga.getText(), txtDurasi.getText(),
+                    txtHasil.getText(), txtMaks.getText(), txtPoin.getText(), chkAktif.isSelected())) {
+                JOptionPane.showMessageDialog(frame, "Layanan berhasil diubah!");
+                selesai.run();
             }
-            resetForm.run();
         });
 
         // DELETE
         btnDelete.addActionListener(e -> {
-            model.removeRow(selectedRow);
-            resetForm.run();
+            int pilih = JOptionPane.showConfirmDialog(frame, "Hapus layanan " + txtNama.getText() + "?",
+                    "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION);
+            if (pilih == JOptionPane.YES_OPTION && hapus(frame, selectedId)) {
+                selesai.run();
+            }
         });
 
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+        muatData(frame);
     }
 
-    // Data contoh layanan studio foto (urutan: Nama, Harga, Mulai, Durasi, Hasil, Maks, Poin, Publik)
-    static void isiDataDummy() {
-        model.addRow(new Object[]{"Foto Wisuda", "150000", "Tidak", "60", "3", "2",
-            "10 foto edit, 1 cetak 10R", "Ya"});
-        model.addRow(new Object[]{"Foto Prewedding", "1500000", "Ya", "120", "7", "2",
-            "30 foto edit, album 20 halaman", "Ya"});
-        model.addRow(new Object[]{"Pas Foto", "35000", "Tidak", "15", "1", "1",
-            "4 lembar ukuran 3x4", "Ya"});
-        model.addRow(new Object[]{"Foto Keluarga", "350000", "Tidak", "60", "2", "8",
-            "15 foto edit, 1 cetak 12R", "Ya"});
-        model.addRow(new Object[]{"Foto Produk", "500000", "Ya", "90", "3", "",
-            "20 foto edit, latar putih", "Ya"});
-        model.addRow(new Object[]{"Foto Ulang Tahun", "250000", "Tidak", "45", "", "",
-            "", "Tidak"});
+    // ===== Database =====
+
+    static void muatData(JFrame frame) {
+        String sql = "SELECT id, nama, jenis_harga, harga_tunggal, durasi_nilai, durasi_satuan, "
+                + "estimasi_hasil_nilai, maks_orang, deskripsi, tampil_publik "
+                + "FROM layanan WHERE aktif = true ORDER BY nama";
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            model.setRowCount(0);
+            while (rs.next()) {
+                BigDecimal harga = rs.getBigDecimal("harga_tunggal");
+                model.addRow(new Object[]{
+                    rs.getString("nama"),
+                    harga == null ? "" : harga.stripTrailingZeros().toPlainString(),
+                    rs.getString("durasi_nilai") + " " + rs.getString("durasi_satuan"),
+                    kosong(rs.getString("estimasi_hasil_nilai")),
+                    kosong(rs.getString("maks_orang")),
+                    kosong(rs.getString("deskripsi")),
+                    yaTidak(rs.getBoolean("tampil_publik")),
+                    rs.getString("id"),
+                    rs.getString("jenis_harga")});
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(frame, "Gagal memuat layanan: " + ex.getMessage());
+        }
+    }
+
+    // id == null berarti tambah baru (id dibuat otomatis oleh database)
+    static boolean simpan(JFrame frame, String id, String nama, String harga, String durasi,
+            String hasil, String maks, String deskripsi, boolean publik) {
+        String sql = id != null
+                ? "UPDATE layanan SET nama = ?, harga_tunggal = ?, durasi_nilai = ?, durasi_satuan = ?, "
+                    + "estimasi_hasil_nilai = ?, estimasi_hasil_satuan = ?, maks_orang = ?, "
+                    + "deskripsi = ?, tampil_publik = ?, diupdate = now() WHERE id = ?"
+                : "INSERT INTO layanan (nama, harga_tunggal, durasi_nilai, durasi_satuan, "
+                    + "estimasi_hasil_nilai, estimasi_hasil_satuan, maks_orang, deskripsi, tampil_publik, "
+                    + "jenis_harga, keterangan_harga, sesi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)";
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            Integer nilaiHasil = opsional(hasil);
+            ps.setString(1, nama.trim());
+            ps.setBigDecimal(2, new BigDecimal(harga.trim()));
+            ps.setInt(3, Integer.parseInt(durasi.trim()));
+            ps.setObject(4, "Menit", Types.OTHER); // Types.OTHER untuk kolom enum
+            ps.setObject(5, nilaiHasil, Types.INTEGER);
+            ps.setObject(6, nilaiHasil == null ? null : satuanHari(c), Types.OTHER);
+            ps.setObject(7, opsional(maks), Types.INTEGER);
+            ps.setString(8, deskripsi.trim().isEmpty() ? null : deskripsi.trim());
+            ps.setBoolean(9, publik);
+            if (id != null) {
+                ps.setString(10, id);
+            } else {
+                ps.setObject(10, "tunggal", Types.OTHER);
+                ps.setObject(11, "layanan", Types.OTHER);
+            }
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(frame, "23505".equals(ex.getSQLState())
+                    ? "Layanan sudah ada!" : "Gagal menyimpan: " + ex.getMessage());
+            return false;
+        }
+    }
+
+    static boolean hapus(JFrame frame, String id) {
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement("DELETE FROM layanan WHERE id = ?")) {
+            ps.setString(1, id);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(frame, "23503".equals(ex.getSQLState())
+                    ? "Layanan tidak bisa dihapus karena masih dipakai data lain (misalnya pemesanan)."
+                    : "Gagal menghapus: " + ex.getMessage());
+            return false;
+        }
+    }
+
+    // Mencari nilai enum "hari" pada kolom estimasi_hasil_satuan
+    static String satuanHari(Connection c) throws SQLException {
+        String sql = "SELECT e.enumlabel FROM pg_attribute a "
+                + "JOIN pg_enum e ON e.enumtypid = a.atttypid "
+                + "WHERE a.attrelid = 'layanan'::regclass AND a.attname = 'estimasi_hasil_satuan' "
+                + "AND lower(e.enumlabel) = 'hari'";
+        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return rs.getString(1);
+            }
+        }
+        throw new SQLException("Satuan 'hari' tidak ada di estimasi_hasil_satuan");
+    }
+
+    static Integer opsional(String teks) {
+        return teks.trim().isEmpty() ? null : Integer.valueOf(teks.trim());
+    }
+
+    static String kosong(String teks) {
+        return teks == null ? "" : teks;
     }
 
     // ===== Helper tampilan =====
@@ -540,5 +649,5 @@ public class form_Kelola_Layanan {
     static String yaTidak(boolean nilai) {
         return nilai ? "Ya" : "Tidak";
     }
-    
+
 }

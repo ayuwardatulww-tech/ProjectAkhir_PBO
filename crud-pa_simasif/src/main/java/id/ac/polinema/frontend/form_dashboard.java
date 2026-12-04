@@ -72,7 +72,7 @@ public class form_dashboard {
         Color biru = new Color(41, 98, 255);
         Color latar = new Color(245, 246, 250);
         Color garisCard = new Color(224, 227, 235);
-        Color garisInput = new Color(188, 195, 212);
+        Color garisInput = new Color(188, 195, 212); 
         Color teksGelap = new Color(33, 37, 41);
         Color teksAbu = new Color(107, 114, 128);
 
@@ -192,5 +192,5 @@ public class form_dashboard {
         btn.setFocusPainted(false);
         return btn;
     }
-    
+
 }
