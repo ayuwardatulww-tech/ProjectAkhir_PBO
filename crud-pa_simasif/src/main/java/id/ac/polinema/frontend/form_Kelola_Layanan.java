@@ -18,7 +18,13 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.Timer;
+import javax.swing.border.Border;
 import javax.swing.border.LineBorder;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
 import javax.swing.table.DefaultTableModel;
 
 public class form_Kelola_Layanan {
@@ -64,52 +70,68 @@ public class form_Kelola_Layanan {
         JLabel judul = new JLabel("Kelola Layanan", SwingConstants.CENTER);
         judul.setFont(new Font("Segoe UI", Font.BOLD, 24));
         judul.setForeground(BIRU);
-        judul.setBounds(30, 18, 325, 32);
+        judul.setBounds(30, 14, 325, 32);
         card.add(judul);
 
         JLabel subjudul = new JLabel("Tambah, ubah, atau hapus layanan studio", SwingConstants.CENTER);
         subjudul.setFont(FONT_ISI);
         subjudul.setForeground(TEKS_PUDAR);
-        subjudul.setBounds(30, 50, 325, 18);
+        subjudul.setBounds(30, 46, 325, 18);
         card.add(subjudul);
 
         // Nama Layanan (lebar penuh)
-        card.add(buatLabel("Nama Layanan *", 30, 76, 325));
-        JTextField txtNama = buatField(30, 96, 325);
+        card.add(buatLabel("Nama Layanan *", 30, 70, 325));
+        JTextField txtNama = buatField(30, 90, 325);
         card.add(txtNama);
+        JLabel wrnNama = buatPeringatan(30, 119, 325);
+        card.add(wrnNama);
+        pasangFilter(txtNama, wrnNama, true, "Nama layanan hanya boleh berisi huruf!", 0, 0, null);
 
         // Harga | Durasi
-        card.add(buatLabel("Harga (Rp) *", 30, 132, 155));
-        JTextField txtHarga = buatField(30, 152, 155);
+        card.add(buatLabel("Harga (Rp) *", 30, 138, 155));
+        JTextField txtHarga = buatField(30, 158, 155);
         card.add(txtHarga);
+        JLabel wrnHarga = buatPeringatan(30, 187, 155);
+        card.add(wrnHarga);
+        pasangFilter(txtHarga, wrnHarga, false, "Hanya boleh angka!", 9, 0, null);
 
-        card.add(buatLabel("Durasi (menit) *", 200, 132, 155));
-        JTextField txtDurasi = buatField(200, 152, 155);
+        card.add(buatLabel("Durasi (menit) *", 200, 138, 155));
+        JTextField txtDurasi = buatField(200, 158, 155);
         card.add(txtDurasi);
+        JLabel wrnDurasi = buatPeringatan(200, 187, 155);
+        card.add(wrnDurasi);
+        pasangFilter(txtDurasi, wrnDurasi, false, "Hanya boleh angka!", 3, DURASI_MAKS,
+                "Maksimal " + DURASI_MAKS + " menit!");
 
-        JCheckBox chkMulai = buatCheck("Harga \"Mulai dari\"", false, 30, 182, 180);
+        JCheckBox chkMulai = buatCheck("Harga \"Mulai dari\"", false, 30, 202, 180);
         card.add(chkMulai);
 
         // Hasil | Maks
-        card.add(buatLabel("Hasil (hari), opsional", 30, 212, 155));
-        JTextField txtHasil = buatField(30, 232, 155);
+        card.add(buatLabel("Hasil (hari), opsional", 30, 230, 155));
+        JTextField txtHasil = buatField(30, 250, 155);
         card.add(txtHasil);
+        JLabel wrnHasil = buatPeringatan(30, 279, 155);
+        card.add(wrnHasil);
+        pasangFilter(txtHasil, wrnHasil, false, "Hanya boleh angka!", 9, 0, null);
 
-        card.add(buatLabel("Maks. orang, opsional", 200, 212, 155));
-        JTextField txtMaks = buatField(200, 232, 155);
+        card.add(buatLabel("Maks. orang, opsional", 200, 230, 155));
+        JTextField txtMaks = buatField(200, 250, 155);
         card.add(txtMaks);
+        JLabel wrnMaks = buatPeringatan(200, 279, 155);
+        card.add(wrnMaks);
+        pasangFilter(txtMaks, wrnMaks, false, "Hanya boleh angka!", 9, 0, null);
 
         // Poin hasil layanan
-        card.add(buatLabel("Poin hasil layanan", 30, 268, 325));
+        card.add(buatLabel("Poin hasil layanan", 30, 298, 325));
         JTextArea txtPoin = new JTextArea();
         txtPoin.setFont(FONT_ISI);
         txtPoin.setMargin(new java.awt.Insets(6, 8, 6, 8));
         JScrollPane scrollPoin = new JScrollPane(txtPoin);
         scrollPoin.setBorder(new LineBorder(GARIS));
-        scrollPoin.setBounds(30, 288, 325, 48);
+        scrollPoin.setBounds(30, 318, 325, 44);
         card.add(scrollPoin);
 
-        JCheckBox chkAktif = buatCheck("Tampilkan pada layanan publik", true, 30, 340, 300);
+        JCheckBox chkAktif = buatCheck("Tampilkan pada layanan publik", true, 30, 366, 300);
         card.add(chkAktif);
 
         // Tombol CRUD
@@ -120,9 +142,9 @@ public class form_Kelola_Layanan {
         btnUpdate.setEnabled(false);
         btnDelete.setEnabled(false);
 
-        btnCreate.setBounds(30, 374, 100, 36);
-        btnUpdate.setBounds(143, 374, 100, 36);
-        btnDelete.setBounds(255, 374, 100, 36);
+        btnCreate.setBounds(30, 398, 100, 36);
+        btnUpdate.setBounds(143, 398, 100, 36);
+        btnDelete.setBounds(255, 398, 100, 36);
 
         card.add(btnCreate);
         card.add(btnUpdate);
@@ -157,15 +179,15 @@ public class form_Kelola_Layanan {
         JScrollPane scrollPane = new JScrollPane(tabel);
         scrollPane.setBorder(new LineBorder(GARIS));
         scrollPane.getViewport().setBackground(Color.WHITE);
-        scrollPane.setBounds(30, 422, 219, 100);
+        scrollPane.setBounds(30, 444, 219, 84);
         card.add(scrollPane);
 
         // Tombol Edit dan View
         JButton btnEdit = buatTombol("Edit", BIRU, true);
         JButton btnView = buatTombol("View", BIRU, true);
 
-        btnEdit.setBounds(260, 422, 95, 32);
-        btnView.setBounds(260, 462, 95, 32);
+        btnEdit.setBounds(260, 444, 95, 30);
+        btnView.setBounds(260, 480, 95, 30);
 
         card.add(btnEdit);
         card.add(btnView);
@@ -289,6 +311,97 @@ public class form_Kelola_Layanan {
 
     // ===== Helper tampilan =====
 
+    // Bingkai isian dengan padding; warna merah saat ada peringatan
+    static Border borderField(Color warna) {
+        return BorderFactory.createCompoundBorder(
+                new LineBorder(warna), BorderFactory.createEmptyBorder(0, 8, 0, 8));
+    }
+
+    // Teks peringatan merah kecil di bawah isian (kosong = tidak tampil)
+    static JLabel buatPeringatan(int x, int y, int lebar) {
+        JLabel label = new JLabel("");
+        label.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        label.setForeground(MERAH);
+        label.setBounds(x, y, lebar, 14);
+        return label;
+    }
+
+    // Membatasi ketikan: hurufSaja = huruf dan spasi; selain itu hanya angka 0-9.
+    // Karakter yang tidak boleh langsung ditolak dan muncul peringatan di bawah isian.
+    // maksDigit = batas jumlah digit; maksNilai > 0 = batas nilai (mis. durasi 120).
+    static void pasangFilter(JTextField field, JLabel peringatan, boolean hurufSaja, String pesanSalah,
+            int maksDigit, int maksNilai, String pesanMaksNilai) {
+        Timer timer = new Timer(2500, e -> {
+            peringatan.setText("");
+            field.setBorder(borderField(GARIS));
+        });
+        timer.setRepeats(false);
+
+        ((AbstractDocument) field.getDocument()).setDocumentFilter(new DocumentFilter() {
+            private void tampilkan(String pesan) {
+                peringatan.setText(pesan);
+                field.setBorder(borderField(MERAH));
+                timer.restart();
+            }
+
+            @Override
+            public void insertString(FilterBypass fb, int offset, String teks, AttributeSet attr)
+                    throws BadLocationException {
+                replace(fb, offset, 0, teks, attr);
+            }
+
+            @Override
+            public void replace(FilterBypass fb, int offset, int panjang, String teks, AttributeSet attr)
+                    throws BadLocationException {
+                String masuk = teks == null ? "" : teks;
+                StringBuilder boleh = new StringBuilder();
+                String pesan = null;
+                for (char c : masuk.toCharArray()) {
+                    boolean ok;
+                    if (hurufSaja) {
+                        ok = Character.isLetter(c) || c == ' ';
+                    } else {
+                        ok = c >= '0' && c <= '9';
+                        if (c == '-') {
+                            pesan = "Tidak boleh minus!";
+                            continue;
+                        }
+                    }
+                    if (ok) {
+                        boleh.append(c);
+                    } else if (pesan == null) {
+                        pesan = pesanSalah;
+                    }
+                }
+
+                String lama = fb.getDocument().getText(0, fb.getDocument().getLength());
+                String baru = new StringBuilder(lama).replace(offset, offset + panjang, boleh.toString()).toString();
+
+                if (!hurufSaja) {
+                    if (baru.length() > maksDigit) {
+                        tampilkan("Maksimal " + maksDigit + " digit!");
+                        return;
+                    }
+                    if (maksNilai > 0 && !baru.isEmpty() && Integer.parseInt(baru) > maksNilai) {
+                        tampilkan(pesanMaksNilai);
+                        return;
+                    }
+                }
+
+                if (pesan != null) {
+                    tampilkan(pesan);
+                } else {
+                    peringatan.setText("");
+                    field.setBorder(borderField(GARIS));
+                }
+                if (boleh.length() > 0 || panjang > 0) {
+                    super.replace(fb, offset, panjang, boleh.toString(), attr);
+                }
+            }
+        });
+    }
+
+
     static JLabel buatLabel(String teks, int x, int y, int lebar) {
         JLabel label = new JLabel(teks);
         label.setFont(FONT_LABEL);
@@ -300,8 +413,7 @@ public class form_Kelola_Layanan {
     static JTextField buatField(int x, int y, int lebar) {
         JTextField field = new JTextField();
         field.setFont(FONT_ISI);
-        field.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(GARIS), BorderFactory.createEmptyBorder(0, 8, 0, 8)));
+        field.setBorder(borderField(GARIS));
         field.setBounds(x, y, lebar, 28);
         return field;
     }
