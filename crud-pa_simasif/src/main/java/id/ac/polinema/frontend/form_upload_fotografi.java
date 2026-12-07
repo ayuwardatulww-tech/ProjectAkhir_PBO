@@ -92,7 +92,7 @@ public class form_upload_fotografi {
         Color teksAbu = new Color(107, 114, 128);
 
         JFrame frame = new JFrame();
-        frame.setSize(1000, 720);
+        frame.setSize(1000, 700);
         frame.setMinimumSize(new Dimension(620, 600));
         frame.setTitle("SIMASIF - Upload File Fotografi");
         frame.setLocationRelativeTo(null);

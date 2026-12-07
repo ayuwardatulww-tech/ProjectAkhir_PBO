@@ -62,7 +62,7 @@ public class form_dashboard {
         JFrame frame = new JFrame("SIMASIF - Dashboard");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setMinimumSize(new Dimension(900, 560));
-        frame.setSize(1280, 820);
+        frame.setSize(1000, 700);
         frame.setLocationRelativeTo(null);
         muatDiLayar(frame);
         jendelaUtama = frame;

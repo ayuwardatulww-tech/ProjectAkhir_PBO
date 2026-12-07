@@ -72,7 +72,7 @@ public class form_Kelola_Layanan {
         frame.setTitle("SIMASIF - Kelola Layanan");
         frame.getContentPane().setBackground(LATAR);
         frame.setMinimumSize(new Dimension(1000, 650));
-        frame.setSize(1360, 820);
+        frame.setSize(1000, 700);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
         JPanel content = new JPanel(new BorderLayout(18, 18));
@@ -321,7 +321,6 @@ public class form_Kelola_Layanan {
         });
 
         frame.setLocationRelativeTo(null);
-        frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
         frame.setVisible(true);
         muatData(frame);
     }
