@@ -128,6 +128,11 @@ public class form_upload_fotografi {
         // pesanan yang dipilih (tanpa dropdown)
         final ItemPesanan pesanan = muatPesanan(pelangganId);
 
+        // teks info pesanan, "-" kalau pesanan tidak ada (dihitung sekali)
+        final String txtKode = pesanan != null ? pesanan.kode : "-";
+        final String txtPelanggan = pesanan != null ? pesanan.pelanggan : "-";
+        final String txtLayanan = pesanan != null ? pesanan.layanan : "-";
+
         JLabel IbPesanan = new JLabel("Pesanan Dipilih");
         IbPesanan.setFont(new Font("Segoe UI", Font.BOLD, 15));
         IbPesanan.setForeground(teksGelap);
@@ -142,19 +147,19 @@ public class form_upload_fotografi {
         Info.setBorder(BorderFactory.createLineBorder(garisCard));
         card.add(Info);
 
-        JLabel IbKodePesanan = new JLabel("Kode Pesanan : " + (pesanan != null ? pesanan.kode : "-"));
+        JLabel IbKodePesanan = new JLabel("Kode Pesanan : " + txtKode);
         IbKodePesanan.setFont(new Font("Segoe UI", Font.BOLD, 13));
         IbKodePesanan.setForeground(teksGelap);
         IbKodePesanan.setBounds(12, 8, 300, 20);
         Info.add(IbKodePesanan);
 
-        JLabel IbNamaPelanggan = new JLabel("Pelanggan : " + (pesanan != null ? pesanan.pelanggan : "-"));
+        JLabel IbNamaPelanggan = new JLabel("Pelanggan : " + txtPelanggan);
         IbNamaPelanggan.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         IbNamaPelanggan.setForeground(teksGelap);
         IbNamaPelanggan.setBounds(12, 29, 300, 20);
         Info.add(IbNamaPelanggan);
 
-        JLabel IbLayanan = new JLabel("Layanan : " + (pesanan != null ? pesanan.layanan : "-"));
+        JLabel IbLayanan = new JLabel("Layanan : " + txtLayanan);
         IbLayanan.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         IbLayanan.setForeground(teksGelap);
         IbLayanan.setBounds(12, 50, 300, 20);
@@ -212,18 +217,35 @@ public class form_upload_fotografi {
         btnUpload.setBorderPainted(false);
         btnUpload.setFocusPainted(false);
         btnUpload.setBounds(30, 400, 325, 50);
+        // Tidak ada pesanan = tombol upload tidak aktif
+        btnUpload.setEnabled(pesanan != null);
         card.add(btnUpload);
 
         // ===== LOGIKA =====
         final File[] fileDipilih = new File[1];
+        final String[] mimeDipilih = new String[1];
 
-        // Browse: hanya boleh jpg/jpeg/png
+        // Browse: ekstensi dicek SEKALI di sini, sekaligus menentukan mime type
         btnBrowser.addActionListener(e -> {
             JFileChooser chooser = new JFileChooser();
             chooser.setFileFilter(new FileNameExtensionFilter("Gambar (jpg, jpeg, png)", "jpg", "jpeg", "png"));
             if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
-                fileDipilih[0] = chooser.getSelectedFile();
-                txtFoto.setText(fileDipilih[0].getName());
+                File f = chooser.getSelectedFile();
+                String namaFile = f.getName().toLowerCase();
+
+                String mime;
+                if (namaFile.endsWith(".png")) {
+                    mime = "image/png";
+                } else if (namaFile.endsWith(".jpg") || namaFile.endsWith(".jpeg")) {
+                    mime = "image/jpeg";
+                } else {
+                    JOptionPane.showMessageDialog(frame, "Format file harus JPG atau PNG!", "Validasi", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
+                fileDipilih[0] = f;
+                mimeDipilih[0] = mime;
+                txtFoto.setText(f.getName());
                 txtFoto.setForeground(teksGelap);
             }
         });
@@ -233,48 +255,35 @@ public class form_upload_fotografi {
             File file = fileDipilih[0];
             String catatan = txtCatatan.getText().trim();
 
-            // 1. Pesanan harus ada
-            if (pesanan == null) {
-                JOptionPane.showMessageDialog(frame, "Tidak ada pesanan yang bisa diupload!", "Validasi", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-
-            // 2. File wajib dipilih
+            // 1. File wajib dipilih
             if (file == null) {
                 JOptionPane.showMessageDialog(frame, "File foto wajib dipilih!", "Validasi", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            // 3. Cek ekstensi
-            String nama = file.getName().toLowerCase();
-            if (!(nama.endsWith(".jpg") || nama.endsWith(".jpeg") || nama.endsWith(".png"))) {
-                JOptionPane.showMessageDialog(frame, "Format file harus JPG atau PNG!", "Validasi", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-
-            // 4. Cek ukuran maks 5 MB
+            // 2. Cek ukuran maks 5 MB
             if (file.length() > 5 * 1024 * 1024) {
                 JOptionPane.showMessageDialog(frame, "Ukuran file maksimal 5 MB!", "Validasi", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            // 5. Catatan maks 200 karakter
+            // 3. Catatan maks 200 karakter
             if (catatan.length() > 200) {
                 JOptionPane.showMessageDialog(frame, "Catatan maksimal 200 karakter!", "Validasi", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
+            File tujuan = null;
             try {
                 // Salin file ke folder uploads/
                 File folder = new File("uploads");
                 if (!folder.exists()) {
                     folder.mkdirs();
                 }
-                String namaTersimpan = pesanan.kode + "_" + file.getName();
-                File tujuan = new File(folder, namaTersimpan);
+                // timestamp supaya file bernama sama tidak saling menimpa
+                String namaTersimpan = pesanan.kode + "_" + System.currentTimeMillis() + "_" + file.getName();
+                tujuan = new File(folder, namaTersimpan);
                 Files.copy(file.toPath(), tujuan.toPath(), StandardCopyOption.REPLACE_EXISTING);
-
-                String mime = nama.endsWith(".png") ? "image/png" : "image/jpeg";
 
                 // Simpan ke database (enum perlu di-cast)
                 String sql = "INSERT INTO file_fotografi "
@@ -287,24 +296,28 @@ public class form_upload_fotografi {
                         file.getName(),
                         namaTersimpan,
                         tujuan.getPath(),
-                        mime,
+                        mimeDipilih[0],
                         file.length(),
                         idPegawai);
 
-            if (berhasil) {
-                // dialog dengan ikon informasi; kode berlanjut setelah OK diklik
+                // Gagal simpan DB dianggap error, ditangani di satu catch saja
+                if (!berhasil) {
+                    throw new Exception("Gagal menyimpan ke database!");
+                }
+
                 JOptionPane.showMessageDialog(frame, "File telah diupload!", "Berhasil",
                         JOptionPane.INFORMATION_MESSAGE);
                 frame.dispose(); // tutup form upload
-            } else {
-                JOptionPane.showMessageDialog(frame, "Gagal menyimpan ke database!", "Error", JOptionPane.ERROR_MESSAGE);
-            }
             } catch (Exception ex) {
+                // Hapus file yang sudah terlanjur disalin supaya tidak jadi file yatim
+                if (tujuan != null && tujuan.exists()) {
+                    tujuan.delete();
+                }
                 JOptionPane.showMessageDialog(frame, "Gagal upload: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
         });
 
         frame.setVisible(true);
     }
-    
+
 }
