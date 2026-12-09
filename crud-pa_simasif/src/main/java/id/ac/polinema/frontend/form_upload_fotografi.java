@@ -10,6 +10,9 @@ import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.UUID;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -48,7 +51,7 @@ public class form_upload_fotografi {
                 + "FROM pemesanan p "
                 + "JOIN pelanggan pl ON pl.id = p.pelanggan_id "
                 + "JOIN layanan l ON l.id = p.layanan_id "
-                + "WHERE p.status <> 'selesai' "
+                + "WHERE lower(p.status) <> 'selesai' "
                 + (pelangganId != null ? "AND p.pelanggan_id = ? " : "")
                 + "ORDER BY p.dibuat DESC LIMIT 1";
         try (Connection c = DBHelper.getConnection();
@@ -69,6 +72,32 @@ public class form_upload_fotografi {
             e.printStackTrace();
         }
         return null;
+    }
+
+    private static String muatIdPegawai() throws Exception {
+        String sql = "SELECT id FROM users WHERE email = ?";
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, LoginSession.getUsername());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString("id");
+                }
+            }
+        }
+        throw new Exception("Akun login tidak ditemukan pada tabel users.");
+    }
+    private static int urutanFotoBerikutnya(String pemesananId) throws Exception {
+        String sql = "SELECT COALESCE(MAX(urutan), 0) + 1 FROM file_foto "
+                + "WHERE pemesanan_id = ? AND jenis = 'hasil'";
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, pemesananId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
     }
 
     // Dijalankan sendiri: tampil pesanan terbaru
@@ -101,9 +130,6 @@ public class form_upload_fotografi {
         frame.setResizable(true);
         frame.setLayout(new GridBagLayout());
         frame.getContentPane().setBackground(latar);
-
-        // id pegawai yang login (sementara dari seed)
-        final String idPegawai = "USR-PGW0001";
 
         // kartu putih
         JPanel card = new JPanel();
@@ -223,28 +249,20 @@ public class form_upload_fotografi {
 
         // ===== LOGIKA =====
         final File[] fileDipilih = new File[1];
-        final String[] mimeDipilih = new String[1];
-
-        // Browse: ekstensi dicek SEKALI di sini, sekaligus menentukan mime type
+        // Browse: pastikan ekstensi gambar yang dipilih didukung.
         btnBrowser.addActionListener(e -> {
             JFileChooser chooser = new JFileChooser();
             chooser.setFileFilter(new FileNameExtensionFilter("Gambar (jpg, jpeg, png)", "jpg", "jpeg", "png"));
             if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
                 File f = chooser.getSelectedFile();
                 String namaFile = f.getName().toLowerCase();
-
-                String mime;
-                if (namaFile.endsWith(".png")) {
-                    mime = "image/png";
-                } else if (namaFile.endsWith(".jpg") || namaFile.endsWith(".jpeg")) {
-                    mime = "image/jpeg";
-                } else {
+                if (!namaFile.endsWith(".png") && !namaFile.endsWith(".jpg")
+                        && !namaFile.endsWith(".jpeg")) {
                     JOptionPane.showMessageDialog(frame, "Format file harus JPG atau PNG!", "Validasi", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
 
                 fileDipilih[0] = f;
-                mimeDipilih[0] = mime;
                 txtFoto.setText(f.getName());
                 txtFoto.setForeground(teksGelap);
             }
@@ -252,6 +270,11 @@ public class form_upload_fotografi {
 
         // Upload: validasi lalu simpan ke database
         btnUpload.addActionListener(e -> {
+            if (pesanan == null) {
+                JOptionPane.showMessageDialog(frame, "Tidak ada pesanan untuk diunggah.",
+                        "Validasi", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
             File file = fileDipilih[0];
             String catatan = txtCatatan.getText().trim();
 
@@ -285,20 +308,20 @@ public class form_upload_fotografi {
                 tujuan = new File(folder, namaTersimpan);
                 Files.copy(file.toPath(), tujuan.toPath(), StandardCopyOption.REPLACE_EXISTING);
 
-                // Simpan ke database (enum perlu di-cast)
-                String sql = "INSERT INTO file_fotografi "
-                        + "(pemesanan_id, jenis_file, nama_file_asli, nama_file, path_file, "
-                        + "mime_type, ukuran_file, status_file, diunggah_oleh) "
-                        + "VALUES (?, 'hasil'::jenis_file_fotografi, ?, ?, ?, ?, ?, "
-                        + "'tersedia'::status_file_fotografi, ?)";
+                String sql = "INSERT INTO file_foto "
+                        + "(id, pemesanan_id, jenis, file, caption, ket, urutan, dibuat, pegawai, nama_asli, ukuran) "
+                        + "VALUES (?, ?, 'hasil', ?, ?, ?, ?, ?, ?, ?, ?)";
                 boolean berhasil = DBHelper.executeQuery(sql,
+                        "f" + UUID.randomUUID().toString().replace("-", ""),
                         pesanan.id,
-                        file.getName(),
-                        namaTersimpan,
                         tujuan.getPath(),
-                        mimeDipilih[0],
-                        file.length(),
-                        idPegawai);
+                        "",
+                        catatan,
+                        urutanFotoBerikutnya(pesanan.id),
+                        OffsetDateTime.now(ZoneId.of("Asia/Jakarta")).toString(),
+                        muatIdPegawai(),
+                        file.getName(),
+                        file.length());
 
                 // Gagal simpan DB dianggap error, ditangani di satu catch saja
                 if (!berhasil) {

@@ -1,20 +1,21 @@
 package id.ac.polinema.frontend;
 
-import java.awt.Color;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.UUID;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -27,15 +28,16 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.SwingConstants;
 import javax.swing.Timer;
 import javax.swing.border.Border;
 import javax.swing.border.LineBorder;
+import javax.swing.table.DefaultTableModel;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
-import javax.swing.table.DefaultTableModel;
+
+import org.json.JSONObject;
 
 import id.ac.polinema.backend.DBHelper;
 
@@ -339,20 +341,23 @@ public class form_Kelola_Layanan {
     // ===== Database =====
 
     static void muatData(JFrame frame) {
-        String sql = "SELECT id, nama, jenis_harga, harga_tunggal, durasi_nilai, durasi_satuan, "
-                + "estimasi_hasil_nilai, maks_orang, deskripsi, tampil_publik "
+        String sql = "SELECT id, nama, jenis_harga, harga_tunggal, durasi, "
+                + "estimasi_hasil, maks_orang, deskripsi, tampil_publik "
                 + "FROM layanan WHERE aktif = true ORDER BY nama";
         try (Connection c = DBHelper.getConnection();
              PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             model.setRowCount(0);
             while (rs.next()) {
-                BigDecimal harga = rs.getBigDecimal("harga_tunggal");
+                JSONObject durasi = new JSONObject(rs.getString("durasi"));
+                String estimasiJson = rs.getString("estimasi_hasil");
+                String estimasi = estimasiJson == null ? ""
+                        : String.valueOf(new JSONObject(estimasiJson).optInt("nilai"));
                 model.addRow(new Object[]{
                     rs.getString("nama"),
-                    harga == null ? "" : harga.stripTrailingZeros().toPlainString(),
-                    rs.getString("durasi_nilai") + " " + rs.getString("durasi_satuan"),
-                    kosong(rs.getString("estimasi_hasil_nilai")),
+                    rs.getString("harga_tunggal") == null ? "" : rs.getString("harga_tunggal"),
+                    durasi.optInt("nilai") + " " + durasi.optString("satuan"),
+                    estimasi,
                     kosong(rs.getString("maks_orang")),
                     kosong(rs.getString("deskripsi")),
                     yaTidak(rs.getBoolean("tampil_publik")),
@@ -364,33 +369,47 @@ public class form_Kelola_Layanan {
         }
     }
 
-    // id == null berarti tambah baru (id dibuat otomatis oleh database)
+    // ID layanan dibuat oleh aplikasi karena skema tidak memberi default ID.
     static boolean simpan(JFrame frame, String id, String nama, String harga, String durasi,
             String hasil, String maks, String deskripsi, boolean publik) {
         String sql = id != null
-                ? "UPDATE layanan SET nama = ?, harga_tunggal = ?, durasi_nilai = ?, durasi_satuan = ?, "
-                    + "estimasi_hasil_nilai = ?, estimasi_hasil_satuan = ?, maks_orang = ?, "
-                    + "deskripsi = ?, tampil_publik = ?, diupdate = now() WHERE id = ?"
-                : "INSERT INTO layanan (nama, harga_tunggal, durasi_nilai, durasi_satuan, "
-                    + "estimasi_hasil_nilai, estimasi_hasil_satuan, maks_orang, deskripsi, tampil_publik, "
-                    + "jenis_harga, keterangan_harga, sesi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)";
+                ? "UPDATE layanan SET nama = ?, harga_tunggal = ?, durasi = ?::jsonb, "
+                    + "estimasi_hasil = ?::jsonb, maks_orang = ?, deskripsi = ?, "
+                    + "tampil_publik = ? WHERE id = ?"
+                : "INSERT INTO layanan (id, aktif, dibuat, nama, jenis_harga, harga_tunggal, "
+                    + "keterangan_harga, durasi, estimasi_hasil, maks_orang, deskripsi, output, "
+                    + "kebutuhan_jadwal, tampil_publik) "
+                    + "VALUES (?, true, ?, ?, 'tunggal', ?, 'layanan', ?::jsonb, ?::jsonb, ?, ?, "
+                    + "'[]'::jsonb, false, ?)";
         try (Connection c = DBHelper.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             Integer nilaiHasil = opsional(hasil);
-            ps.setString(1, nama.trim());
-            ps.setBigDecimal(2, new BigDecimal(harga.trim()));
-            ps.setInt(3, Integer.parseInt(durasi.trim()));
-            ps.setObject(4, "Menit", Types.OTHER); // Types.OTHER untuk kolom enum
-            ps.setObject(5, nilaiHasil, Types.INTEGER);
-            ps.setObject(6, nilaiHasil == null ? null : satuanHari(c), Types.OTHER);
-            ps.setObject(7, opsional(maks), Types.INTEGER);
-            ps.setString(8, deskripsi.trim().isEmpty() ? null : deskripsi.trim());
-            ps.setBoolean(9, publik);
+            String jsonDurasi = new JSONObject()
+                    .put("nilai", Integer.parseInt(durasi.trim()))
+                    .put("satuan", "Menit").toString();
+            String jsonHasil = nilaiHasil == null ? null : new JSONObject()
+                    .put("nilai", nilaiHasil)
+                    .put("satuan", "hari").toString();
+            int parameter = 1;
             if (id != null) {
-                ps.setString(10, id);
+                ps.setString(parameter++, nama.trim());
+                ps.setInt(parameter++, Integer.parseInt(harga.trim()));
+                ps.setString(parameter++, jsonDurasi);
+                ps.setString(parameter++, jsonHasil);
+                ps.setObject(parameter++, opsional(maks), java.sql.Types.INTEGER);
+                ps.setString(parameter++, deskripsi.trim().isEmpty() ? null : deskripsi.trim());
+                ps.setBoolean(parameter++, publik);
+                ps.setString(parameter, id);
             } else {
-                ps.setObject(10, "tunggal", Types.OTHER);
-                ps.setObject(11, "layanan", Types.OTHER);
+                ps.setString(parameter++, "s" + UUID.randomUUID().toString().replace("-", ""));
+                ps.setString(parameter++, OffsetDateTime.now(ZoneId.of("Asia/Jakarta")).toString());
+                ps.setString(parameter++, nama.trim());
+                ps.setInt(parameter++, Integer.parseInt(harga.trim()));
+                ps.setString(parameter++, jsonDurasi);
+                ps.setString(parameter++, jsonHasil);
+                ps.setObject(parameter++, opsional(maks), java.sql.Types.INTEGER);
+                ps.setString(parameter++, deskripsi.trim().isEmpty() ? null : deskripsi.trim());
+                ps.setBoolean(parameter, publik);
             }
             ps.executeUpdate();
             return true;
@@ -413,20 +432,6 @@ public class form_Kelola_Layanan {
                     : "Gagal menghapus: " + ex.getMessage());
             return false;
         }
-    }
-
-    // Mencari nilai enum "hari" pada kolom estimasi_hasil_satuan
-    static String satuanHari(Connection c) throws SQLException {
-        String sql = "SELECT e.enumlabel FROM pg_attribute a "
-                + "JOIN pg_enum e ON e.enumtypid = a.atttypid "
-                + "WHERE a.attrelid = 'layanan'::regclass AND a.attname = 'estimasi_hasil_satuan' "
-                + "AND lower(e.enumlabel) = 'hari'";
-        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                return rs.getString(1);
-            }
-        }
-        throw new SQLException("Satuan 'hari' tidak ada di estimasi_hasil_satuan");
     }
 
     static Integer opsional(String teks) {

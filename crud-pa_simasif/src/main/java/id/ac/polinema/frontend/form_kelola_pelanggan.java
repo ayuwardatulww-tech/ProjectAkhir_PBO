@@ -1,7 +1,7 @@
 package id.ac.polinema.frontend;
 
-import java.awt.Color;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -16,7 +16,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -125,11 +128,11 @@ public class form_kelola_pelanggan {
     // Membaca data dari database ke tabel, sesuai kata kunci dan kategori
     private static void muatData() {
         String kategori = (String) cmbKategori.getSelectedItem();
-        String sql = "SELECT p.id, p.nama, p.nomor, p.dibuat, "
-            + "COUNT(o.id) AS jumlah, COUNT(CASE WHEN o.status <> 'selesai' THEN 1 END) AS aktif "
+        String sql = "SELECT p.id, p.nama, p.nomor, p.terdaftar, "
+            + "COUNT(o.id) AS jumlah, COUNT(CASE WHEN lower(o.status) <> 'selesai' THEN 1 END) AS aktif "
             + "FROM pelanggan p LEFT JOIN pemesanan o ON o.pelanggan_id = p.id "
             + "WHERE p.nama ILIKE ? OR p.nomor LIKE ? "
-            + "GROUP BY p.id, p.nama, p.nomor, p.dibuat ORDER BY p.dibuat, p.id";
+            + "GROUP BY p.id, p.nama, p.nomor, p.terdaftar ORDER BY p.terdaftar, p.id";
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
             String kata = "%" + txtCari.getText().trim() + "%";
             ps.setString(1, kata);
@@ -141,7 +144,8 @@ public class form_kelola_pelanggan {
             int aktifCount = 0;
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    LocalDate daftar = rs.getTimestamp("dibuat").toLocalDateTime().toLocalDate();
+                    LocalDate daftar = OffsetDateTime.parse(rs.getString("terdaftar"),
+                            DateTimeFormatter.ISO_OFFSET_DATE_TIME).toLocalDate();
                     String status = tentukanStatus(rs.getInt("aktif"), daftar);
                     if (!"Semua Kategori".equals(kategori) && !kategori.equals(status)) {
                         continue;
@@ -163,7 +167,7 @@ public class form_kelola_pelanggan {
         } catch (SQLException ex) {
             sedangMemuat = false;
             JOptionPane.showMessageDialog(frame, "Gagal memuat data. Pastikan PostgreSQL berjalan dan "
-                + "database db_proyekakhir sudah dibuat.\n" + ex.getMessage());
+                    + "konfigurasi database di config.properties sudah benar.\n" + ex.getMessage());
         }
     }
 
@@ -179,10 +183,12 @@ public class form_kelola_pelanggan {
         String nomor = normalisasi(nomorAsli);
         try (Connection c = conn();
              PreparedStatement ps = c.prepareStatement(
-                 "INSERT INTO pelanggan(id, nama, nomor) VALUES(?,?,?)")) {
-            ps.setString(1, "PLG-" + System.currentTimeMillis());
-            ps.setString(2, nama);
-            ps.setString(3, nomor);
+                 "INSERT INTO pelanggan(id, pemesanan, berjalan, terdaftar, nama, nomor) "
+                     + "VALUES(?, 0, 0, ?, ?, ?)")) {
+            ps.setString(1, "p" + UUID.randomUUID().toString().replace("-", ""));
+            ps.setString(2, OffsetDateTime.now(ZoneId.of("Asia/Jakarta")).toString());
+            ps.setString(3, nama);
+            ps.setString(4, nomor);
             ps.executeUpdate();
             muatData();
         } catch (SQLException ex) {
@@ -203,7 +209,7 @@ public class form_kelola_pelanggan {
         String nomor = normalisasi(nomorAsli);
         try (Connection c = conn();
              PreparedStatement ps = c.prepareStatement(
-                 "UPDATE pelanggan SET nama = ?, nomor = ?, diupdate = now() WHERE id = ?")) {
+                 "UPDATE pelanggan SET nama = ?, nomor = ? WHERE id = ?")) {
             ps.setString(1, nama);
             ps.setString(2, nomor);
             ps.setString(3, selectedId);

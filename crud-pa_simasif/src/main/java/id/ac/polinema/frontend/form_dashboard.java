@@ -20,6 +20,8 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import id.ac.polinema.backend.DBHelper;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class form_dashboard {
 
@@ -228,46 +230,100 @@ public class form_dashboard {
     }
 
     // ===================== DATA =====================
+private static boolean muatLayanan(JFrame frame) {
+    String sql = "SELECT id, nama, jenis_harga, harga_tunggal, "
+            + "harga_pilihan, durasi, deskripsi, aktif, tampil_publik "
+            + "FROM layanan ORDER BY nama";
 
-    private static boolean muatLayanan(JFrame frame) {
-        String sql = "SELECT l.id, l.nama, l.jenis_harga, l.harga_tunggal, "
-                + "(SELECT MIN(h.harga) FROM layanan_harga h WHERE h.layanan_id = l.id) AS harga_min, "
-                + "l.durasi_nilai, l.durasi_satuan, l.deskripsi, l.aktif, l.tampil_publik "
-                + "FROM layanan l ORDER BY l.nama";
-        NumberFormat rupiah = NumberFormat.getInstance(Locale.forLanguageTag("id-ID"));
-        List<Layanan> data = new ArrayList<>();
+    NumberFormat rupiah = NumberFormat.getInstance(Locale.forLanguageTag("id-ID"));
+    List<Layanan> data = new ArrayList<>();
 
-        try (Connection c = DBHelper.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Layanan item = new Layanan();
-                item.id = rs.getString("id");
-                item.nama = rs.getString("nama");
-                boolean tunggal = "tunggal".equals(rs.getString("jenis_harga"));
-                java.math.BigDecimal nilai = rs.getBigDecimal(tunggal ? "harga_tunggal" : "harga_min");
-                item.harga = nilai == null ? "-"
-                        : (tunggal ? "Rp" : "Mulai Rp") + rupiah.format(nilai.longValue());
-                item.durasi = rs.getInt("durasi_nilai") + " " + rs.getString("durasi_satuan");
-                item.deskripsi = rs.getString("deskripsi");
-                item.aktif = rs.getBoolean("aktif");
-                item.tampilPublik = rs.getBoolean("tampil_publik");
-                item.foto = muatFoto(item.nama);
-                data.add(item);
+    try (Connection c = DBHelper.getConnection();
+         PreparedStatement ps = c.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+
+        while (rs.next()) {
+            Layanan item = new Layanan();
+
+            item.id = rs.getString("id");
+            item.nama = rs.getString("nama");
+
+            boolean tunggal = "tunggal".equals(rs.getString("jenis_harga"));
+
+            java.math.BigDecimal nilai;
+
+            if (tunggal) {
+                nilai = rs.getBigDecimal("harga_tunggal");
+            } else {
+                nilai = null;
+
+                String hargaPilihan = rs.getString("harga_pilihan");
+
+                if (hargaPilihan != null && !hargaPilihan.isEmpty()) {
+                    JSONArray pilihan = new JSONArray(hargaPilihan);
+
+                    for (int i = 0; i < pilihan.length(); i++) {
+                        JSONObject kategori = pilihan.getJSONObject(i);
+                        JSONArray daftarHarga = kategori.optJSONArray("pilihan");
+
+                        if (daftarHarga != null) {
+                            for (int j = 0; j < daftarHarga.length(); j++) {
+                                int harga = daftarHarga.getJSONObject(j).optInt("harga", -1);
+
+                                if (harga >= 0 && (nilai == null
+                                        || harga < nilai.intValue())) {
+                                    nilai = java.math.BigDecimal.valueOf(harga);
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            layanan.clear();
-            layanan.addAll(data);
-            perbaruiRingkasan();
-            renderCards();
-            return true;
-        } catch (Exception ex) {
-            ex.printStackTrace();
-            lblInfo.setText("Gagal memuat layanan.");
-            JOptionPane.showMessageDialog(frame, "Gagal memuat layanan: " + ex.getMessage(),
-                    "Database Error", JOptionPane.ERROR_MESSAGE);
-            return false;
+
+            item.harga = nilai == null ? "-"
+                    : (tunggal ? "Rp" : "Mulai Rp")
+                    + rupiah.format(nilai.longValue());
+
+            String durasiJson = rs.getString("durasi");
+
+            if (durasiJson != null && !durasiJson.isEmpty()) {
+                JSONObject durasi = new JSONObject(durasiJson);
+                item.durasi = durasi.optInt("nilai") + " "
+                + durasi.optString("satuan");
+            } else {
+                item.durasi = "-";
+            }
+
+            item.deskripsi = rs.getString("deskripsi");
+            item.aktif = rs.getBoolean("aktif");
+            item.tampilPublik = rs.getBoolean("tampil_publik");
+            item.foto = muatFoto(item.nama);
+
+            data.add(item);
         }
+
+        layanan.clear();
+        layanan.addAll(data);
+        perbaruiRingkasan();
+        renderCards();
+
+        return true;
+
+    } catch (Exception ex) {
+        ex.printStackTrace();
+
+        lblInfo.setText("Gagal memuat layanan.");
+
+        JOptionPane.showMessageDialog(
+                frame,
+                "Gagal memuat layanan: " + ex.getMessage(),
+                "Database Error",
+                JOptionPane.ERROR_MESSAGE
+        );
+
+        return false;
     }
+}
 
     private static boolean simpanTampilPublik(String id, boolean tampil) {
         try (Connection c = DBHelper.getConnection();

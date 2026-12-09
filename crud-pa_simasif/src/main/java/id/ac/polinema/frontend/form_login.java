@@ -1,13 +1,14 @@
 package id.ac.polinema.frontend;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagLayout;
-import java.awt.Dimension;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Arrays;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -20,9 +21,11 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
+import at.favre.lib.crypto.bcrypt.BCrypt;
 import id.ac.polinema.backend.DBHelper;
 
 public class form_login {
+
     private static Runnable pendingAction;
 
     public static void requireLogin(Runnable onLoginSuccess) {
@@ -120,9 +123,11 @@ public class form_login {
 
         btnLogin.addActionListener(e -> {
             String username = txtUsername.getText().trim();
-            String password = new String(txtPassword.getPassword());
+            char[] password = txtPassword.getPassword();
 
-            if (username.isEmpty() || password.isEmpty()) {
+            if (username.isEmpty() || password.length == 0) {
+                Arrays.fill(password, '\0');
+
                 JOptionPane.showMessageDialog(frame,
                     "Username dan password wajib diisi.",
                     "Login Gagal",
@@ -131,6 +136,7 @@ public class form_login {
             }
 
             try (Connection connection = DBHelper.getConnection()) {
+
                 String table = DBHelper.getProperty("login.table", "users");
                 String usernameColumn = DBHelper.getProperty("login.username_column", "email");
                 String passwordColumn = DBHelper.getProperty("login.password_column", "password_hash");
@@ -141,30 +147,52 @@ public class form_login {
                     throw new SQLException("Nama tabel atau kolom login tidak valid pada config.properties");
                 }
 
-                // password di database tersimpan bcrypt, dicocokkan lewat crypt() milik pgcrypto
-                String sql = "SELECT 1 FROM " + table
-                    + " WHERE " + usernameColumn + " = ? AND " + passwordColumn + " = crypt(?, " + passwordColumn + ")";
+                String sql = "SELECT " + passwordColumn
+                    + " FROM " + table
+                    + " WHERE " + usernameColumn + " = ?";
 
                 try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
                     statement.setString(1, username);
-                    statement.setString(2, password);
 
                     try (ResultSet result = statement.executeQuery()) {
-                        if (result.next()) {
-                            LoginSession.login(username);
-                            JOptionPane.showMessageDialog(frame,
-                                "Login berhasil untuk pengguna: " + username,
-                                "Login Berhasil",
-                                JOptionPane.INFORMATION_MESSAGE);
-                            frame.dispose();
 
-                            Runnable action = pendingAction;
-                            pendingAction = null;
-                            if (action != null) {
-                                action.run();
+                        if (result.next()) {
+
+                            String passwordHash = result.getString(passwordColumn);
+
+                            BCrypt.Result verification = BCrypt.verifyer().verify(
+                                password,
+                                passwordHash
+                            );
+
+                            if (verification.verified) {
+
+                                LoginSession.login(username);
+
+                                JOptionPane.showMessageDialog(frame,
+                                    "Login berhasil untuk pengguna: " + username,
+                                    "Login Berhasil",
+                                    JOptionPane.INFORMATION_MESSAGE);
+
+                                frame.dispose();
+
+                                Runnable action = pendingAction;
+                                pendingAction = null;
+
+                                if (action != null) {
+                                    action.run();
+                                } else {
+                                    form_dashboard.buka();
+                                }
+
                             } else {
-                                form_dashboard.buka();
+                                JOptionPane.showMessageDialog(frame,
+                                    "Username atau password salah.",
+                                    "Login Gagal",
+                                    JOptionPane.ERROR_MESSAGE);
                             }
+
                         } else {
                             JOptionPane.showMessageDialog(frame,
                                 "Username atau password salah.",
@@ -173,17 +201,20 @@ public class form_login {
                         }
                     }
                 }
-            } catch (SQLException ex) {
+
+            } catch (SQLException | IllegalArgumentException ex) {
                 JOptionPane.showMessageDialog(frame,
-                    "Gagal terhubung ke database: " + ex.getMessage(),
-                    "Database Error",
+                    "Terjadi kesalahan saat login: " + ex.getMessage(),
+                    "Login Error",
                     JOptionPane.ERROR_MESSAGE);
                 ex.printStackTrace();
+
+            } finally {
+                Arrays.fill(password, '\0');
             }
         });
 
         frame.getRootPane().setDefaultButton(btnLogin);
         frame.setVisible(true);
     }
-    
 }
