@@ -2,6 +2,8 @@ package id.ac.polinema.frontend;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.GridBagLayout;
+import java.awt.Dimension;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -37,15 +39,16 @@ public class form_login {
 
     public static void main(String[] args) {
         JFrame frame = new JFrame("SIMASIF - Login");
-        frame.setSize(440, 430);
-        frame.setResizable(false);
+        frame.setSize(1000, 720);
+        frame.setMinimumSize(new Dimension(560, 480));
+        frame.setResizable(true);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.getContentPane().setBackground(new Color(245, 247, 250));
-        frame.setLayout(null);
+        frame.setLayout(new GridBagLayout());
 
         JPanel card = new JPanel();
-        card.setBounds(50, 35, 340, 330);
+        card.setPreferredSize(new Dimension(340, 330));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(new Color(220, 225, 232)),
@@ -138,19 +141,9 @@ public class form_login {
                     throw new SQLException("Nama tabel atau kolom login tidak valid pada config.properties");
                 }
 
-                boolean passwordEncrypted = passwordColumn.toLowerCase().endsWith("hash")
-                    || passwordColumn.toLowerCase().contains("password_hash");
-
-                String sql;
-                if (passwordEncrypted) {
-                    sql = "SELECT 1 FROM " + table
-                        + " WHERE " + usernameColumn + " = ?"
-                        + " AND " + passwordColumn + " = crypt(?, " + passwordColumn + ")";
-                } else {
-                    sql = "SELECT 1 FROM " + table
-                        + " WHERE " + usernameColumn + " = ?"
-                        + " AND " + passwordColumn + " = ?";
-                }
+                // password di database tersimpan bcrypt, dicocokkan lewat crypt() milik pgcrypto
+                String sql = "SELECT 1 FROM " + table
+                    + " WHERE " + usernameColumn + " = ? AND " + passwordColumn + " = crypt(?, " + passwordColumn + ")";
 
                 try (PreparedStatement statement = connection.prepareStatement(sql)) {
                     statement.setString(1, username);
@@ -170,7 +163,7 @@ public class form_login {
                             if (action != null) {
                                 action.run();
                             } else {
-                                form_kelola_pelanggan.main(new String[0]);
+                                form_dashboard.buka();
                             }
                         } else {
                             JOptionPane.showMessageDialog(frame,
@@ -192,4 +185,5 @@ public class form_login {
         frame.getRootPane().setDefaultButton(btnLogin);
         frame.setVisible(true);
     }
+    
 }
