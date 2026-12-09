@@ -68,12 +68,14 @@ public class form_kelola_pelanggan {
     static JButton btnHapus;
     static JLabel lblInfo;
     static String selectedId = null; // id pelanggan baris yang sedang dipilih
-    static boolean sedangMemuat = false;
+    static boolean sedangMemuat = false; // true waktu tabel lagi diisi ulang
 
+    // ambil koneksi ke database
     private static Connection conn() throws SQLException {
         return DBHelper.getConnection();
     }
 
+    // nentuin status buat kolom "Status" di tabel
     // Aktif = punya pemesanan yang belum selesai, Baru = daftar <= 7 hari lalu, selain itu Nonaktif
     private static String tentukanStatus(int aktif, LocalDate daftar) {
         if (aktif > 0) {
@@ -87,6 +89,7 @@ public class form_kelola_pelanggan {
         return nomor.startsWith("+62") ? "0" + nomor.substring(3) : nomor;
     }
 
+    // cek input nama & nomor, pesan errornya muncul di dialog
     // Mengembalikan pesan error, atau null jika input valid
     private static String validasi(String nama, String nomorAsli) {
         if (nama.isEmpty() || nomorAsli.isEmpty()) {
@@ -114,7 +117,7 @@ public class form_kelola_pelanggan {
         return null;
     }
 
-    // Mengembalikan form ke keadaan awal
+    // Mengembalikan form ke keadaan awal (input kosong, tombol Ubah & Hapus mati)
     private static void resetForm() {
         txtNama.setText("");
         txtNomor.setText("");
@@ -125,7 +128,8 @@ public class form_kelola_pelanggan {
         btnHapus.setEnabled(false);
     }
 
-    // Membaca data dari database ke tabel, sesuai kata kunci dan kategori
+    // isi tabel dari database, ngikutin kata kunci cari + kategori
+    // di bawah tabel muncul "Ditampilkan X pelanggan | Status Aktif: Y"
     private static void muatData() {
         String kategori = (String) cmbKategori.getSelectedItem();
         String sql = "SELECT p.id, p.nama, p.nomor, p.terdaftar, "
@@ -147,6 +151,7 @@ public class form_kelola_pelanggan {
                     LocalDate daftar = OffsetDateTime.parse(rs.getString("terdaftar"),
                             DateTimeFormatter.ISO_OFFSET_DATE_TIME).toLocalDate();
                     String status = tentukanStatus(rs.getInt("aktif"), daftar);
+                    // lewati kalau status gak sesuai kategori yang dipilih
                     if (!"Semua Kategori".equals(kategori) && !kategori.equals(status)) {
                         continue;
                     }
@@ -171,7 +176,8 @@ public class form_kelola_pelanggan {
         }
     }
 
-    // CREATE
+    // CREATE - tombol Tambah
+    // kalau nomor sudah ada, muncul dialog "Nomor Telepon sudah terdaftar!"
     private static void tambah() {
         String nama = txtNama.getText().trim();
         String nomorAsli = txtNomor.getText().trim(); 
@@ -197,7 +203,7 @@ public class form_kelola_pelanggan {
         }
     }
 
-    // UPDATE
+    // UPDATE - tombol Ubah, ngubah pelanggan yang lagi dipilih
     private static void ubah() {
         String nama = txtNama.getText().trim();
         String nomorAsli = txtNomor.getText().trim();
@@ -221,7 +227,8 @@ public class form_kelola_pelanggan {
         }
     }
 
-    // DELETE
+    // DELETE - tombol Hapus, muncul dialog konfirmasi dulu
+    // gagal kalau pelanggan sudah punya pemesanan
     private static void hapus() {
         int pilih = JOptionPane.showConfirmDialog(frame,
             "Hapus pelanggan " + txtNama.getText() + "?",
@@ -242,6 +249,7 @@ public class form_kelola_pelanggan {
     }
 
     // Klik "Upload" di tabel -> buka form upload untuk pelanggan di baris itu
+    // kalau isinya "-" muncul dialog peringatan
     private static void bukaUpload(int barisTampil) {
         int baris = tabel.convertRowIndexToModel(barisTampil);
         String aksi = (String) model.getValueAt(baris, 6);
@@ -256,6 +264,7 @@ public class form_kelola_pelanggan {
 
     // ---------- Helper tampilan ----------
 
+    // bikin label teks
     private static JLabel label(String teks, int x, int y, int w, int h, int gaya, int ukuran, Color warna) {
         JLabel l = new JLabel(teks);
         l.setFont(new Font("Segoe UI", gaya, ukuran));
@@ -264,6 +273,7 @@ public class form_kelola_pelanggan {
         return l;
     }
 
+    // atur tampilan kolom input (font, border, padding)
     private static void gayaInput(JTextField t, int x, int y, int w, int h) {
         t.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         t.setForeground(TEKS);
@@ -273,6 +283,7 @@ public class form_kelola_pelanggan {
     }
 
     // Hanya menerima isi kolom yang cocok dengan regex, dan maksimal 'maks' karakter
+    // ketikan yang gak cocok langsung diabaikan (hurufnya gak muncul)
     private static void batasiInput(JTextField t, String regex, int maks) {
         ((AbstractDocument) t.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override
@@ -317,6 +328,7 @@ public class form_kelola_pelanggan {
         return b;
     }
 
+    // jalanin form ini langsung, login dulu baru kebuka
     public static void main(String[] args) {
         form_login.requireLogin(form_kelola_pelanggan::buka);
     }
@@ -333,6 +345,8 @@ public class form_kelola_pelanggan {
         });
     }
 
+    // bikin semua tampilan form + pasang aksi tombolnya
+    // urutan dari atas: judul, input nama/nomor, tombol + cari, tabel, info
     private static void buatForm() {
         frame = new JFrame("SIMASIF - Kelola Pelanggan");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -345,6 +359,7 @@ public class form_kelola_pelanggan {
         content.setBorder(BorderFactory.createEmptyBorder(26, 32, 24, 32));
         frame.setContentPane(content);
 
+        // judul
         JLabel judul = label("Kelola Pelanggan", 0, 0, 0, 34, Font.BOLD, 26, BIRU);
         JLabel sub = label("Tambah, cari, dan kelola data pelanggan studio", 0, 0, 0, 22,
                 Font.PLAIN, 14, ABU);
@@ -353,6 +368,7 @@ public class form_kelola_pelanggan {
         titlePanel.add(judul, BorderLayout.NORTH);
         titlePanel.add(sub, BorderLayout.CENTER);
 
+        // input nama & nomor
         txtNama = new JTextField();
         gayaInput(txtNama, 0, 0, 200, 38);
         batasiInput(txtNama, "[\\p{L} .'-]*", 100); // hanya huruf
@@ -365,6 +381,7 @@ public class form_kelola_pelanggan {
         formFields.add(fieldPanel("Nama", txtNama));
         formFields.add(fieldPanel("Nomor Telepon", txtNomor));
 
+        // tombol CRUD
         btnTambah = tombol("Tambah", 0, 0, 112, 38, true);
         btnUbah = tombol("Ubah", 0, 0, 112, 38, false);
         btnHapus = tombol("Hapus", 0, 0, 112, 38, false);
@@ -376,6 +393,7 @@ public class form_kelola_pelanggan {
         crudButtons.add(btnHapus);
         crudButtons.add(btnReset);
 
+        // kolom cari + dropdown kategori
         txtCari = new JTextField();
         gayaInput(txtCari, 0, 0, 200, 38);
         cmbKategori = new JComboBox<>(new String[]{"Semua Kategori", "Baru", "Aktif", "Nonaktif"});
@@ -407,11 +425,12 @@ public class form_kelola_pelanggan {
         top.add(controls, BorderLayout.CENTER);
         content.add(top, BorderLayout.NORTH);
 
+        // tabel (kolom ID disembunyikan, cuma dipakai di program)
         String[] kolom = {"ID", "Nama", "Nomor", "Pemesanan", "Status", "Terdaftar", "File Foto"};
         model = new DefaultTableModel(kolom, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false;
+                return false; // sel gak bisa diedit langsung
             }
         };
         tabel = new JTable(model);
@@ -448,11 +467,13 @@ public class form_kelola_pelanggan {
         };
         tabel.getColumnModel().getColumn(5).setCellRenderer(aksiUpload);
 
+        // lebar kolom
         int[] lebar = {240, 190, 130, 130, 145, 130};
         for (int i = 0; i < lebar.length; i++) {
             tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
 
+        // header tabel
         JTableHeader tableHeader = tabel.getTableHeader();
         tableHeader.setFont(new Font("Segoe UI", Font.BOLD, 13));
         tableHeader.setBackground(PANEL);
@@ -466,6 +487,7 @@ public class form_kelola_pelanggan {
         scrollPane.getViewport().setBackground(Color.WHITE);
         content.add(scrollPane, BorderLayout.CENTER);
 
+        // teks info di bawah tabel
         lblInfo = label("", 0, 0, 0, 22, Font.PLAIN, 13, ABU);
         content.add(lblInfo, BorderLayout.SOUTH);
 
@@ -508,11 +530,14 @@ public class form_kelola_pelanggan {
             }
         });
 
+        // sambungin tombol ke fungsinya
         btnTambah.addActionListener(e -> tambah());
         btnUbah.addActionListener(e -> ubah());
         btnHapus.addActionListener(e -> hapus());
         btnReset.addActionListener(e -> resetForm());
         cmbKategori.addActionListener(e -> muatData());
+
+        // tiap isi kolom cari berubah, tabel langsung diperbarui
         txtCari.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -536,6 +561,7 @@ public class form_kelola_pelanggan {
         muatData();
     }
 
+    // label judul di atas + kolom input di bawahnya
     private static JPanel fieldPanel(String title, JTextField field) {
         JPanel panel = new JPanel(new BorderLayout(0, 6));
         panel.setOpaque(false);
