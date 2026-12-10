@@ -28,7 +28,7 @@ public class form_login {
 
     private static Runnable pendingAction;
 
-    public static void requireLogin(Runnable onLoginSuccess) {
+    public static void requireLogin(Runnable onLoginSuccess) {//memeriksa apakah pengguna sudah login, jika belum maka akan menampilkan form login
         if (LoginSession.isAuthenticated()) {
             if (onLoginSuccess != null) {
                 onLoginSuccess.run();
@@ -125,7 +125,7 @@ public class form_login {
             String username = txtUsername.getText().trim();
             char[] password = txtPassword.getPassword();
 
-            if (username.isEmpty() || password.length == 0) {
+            if (username.isEmpty() || password.length == 0) {//validasi input kosong
                 Arrays.fill(password, '\0');
 
                 JOptionPane.showMessageDialog(frame,
@@ -135,13 +135,13 @@ public class form_login {
                 return;
             }
 
-            try (Connection connection = DBHelper.getConnection()) {
+            try (Connection connection = DBHelper.getConnection()) {//membuat koneksi ke database
 
                 String table = DBHelper.getProperty("login.table", "users");
                 String usernameColumn = DBHelper.getProperty("login.username_column", "email");
                 String passwordColumn = DBHelper.getProperty("login.password_column", "password_hash");
 
-                if (!table.matches("[a-zA-Z_][a-zA-Z0-9_]*")
+                if (!table.matches("[a-zA-Z_][a-zA-Z0-9_]*")//validasi nama tabel dan kolom login agar sesuai dengan format yang diizinkan
                     || !usernameColumn.matches("[a-zA-Z_][a-zA-Z0-9_]*")
                     || !passwordColumn.matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
                     throw new SQLException("Nama tabel atau kolom login tidak valid pada config.properties");
@@ -157,11 +157,11 @@ public class form_login {
 
                     try (ResultSet result = statement.executeQuery()) {
 
-                        if (result.next()) {
+                        if (result.next()) {//jika username ditemukan di database
 
                             String passwordHash = result.getString(passwordColumn);
 
-                            BCrypt.Result verification = BCrypt.verifyer().verify(
+                            BCrypt.Result verification = BCrypt.verifyer().verify(//validasi password yang dimasukkan dengan hash password yang tersimpan di database
                                 password,
                                 passwordHash
                             );
