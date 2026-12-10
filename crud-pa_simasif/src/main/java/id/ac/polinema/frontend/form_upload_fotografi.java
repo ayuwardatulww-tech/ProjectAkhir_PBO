@@ -252,16 +252,16 @@ public class form_upload_fotografi {
         // Browse: pastikan ekstensi gambar yang dipilih didukung.
         btnBrowser.addActionListener(e -> {
             JFileChooser chooser = new JFileChooser();
-            chooser.setFileFilter(new FileNameExtensionFilter("Gambar (jpg, jpeg, png)", "jpg", "jpeg", "png"));
+            chooser.setFileFilter(new FileNameExtensionFilter("Gambar & PDF (jpg, jpeg, png, pdf)", "jpg", "jpeg", "png", "pdf"));
             if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
                 File f = chooser.getSelectedFile();
                 String namaFile = f.getName().toLowerCase();
                 if (!namaFile.endsWith(".png") && !namaFile.endsWith(".jpg")
-                        && !namaFile.endsWith(".jpeg")) {
+                        && !namaFile.endsWith(".jpeg") && !namaFile.endsWith(".pdf")) {
                     JOptionPane.showMessageDialog(frame, "Format file harus JPG atau PNG!", "Validasi", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
-
+                
                 fileDipilih[0] = f;
                 txtFoto.setText(f.getName());
                 txtFoto.setForeground(teksGelap);
@@ -344,3 +344,47 @@ public class form_upload_fotografi {
     }
 
 }
+    //MuatPesanan jadi 3
+
+    //static class ItemPesanan {
+    // String id, kode, pelanggan, layanan;
+
+    // ItemPesanan(String id, String kode, String pelanggan, String layanan) {
+    //     this.id = id;
+    //     this.kode = kode;
+    //     this.pelanggan = pelanggan;
+    //     this.layanan = layanan;
+    // }
+
+    // @Override
+    // public String toString() {
+    //     return kode + " - " + pelanggan + " (" + layanan + ")";
+    // }
+
+    // private static ItemPesanan muatPesanan(String pelangganId) {
+    //     String sql = "SELECT p.id, p.kode, pl.nama AS pelanggan, l.nama AS layanan "
+    //             + "FROM pemesanan p "
+    //             + "JOIN pelanggan pl ON pl.id = p.pelanggan_id "
+    //             + "JOIN layanan l ON l.id = p.layanan_id "
+    //             + "WHERE lower(p.status) <> 'selesai' "
+    //             + (pelangganId != null ? "AND p.pelanggan_id = ? " : "")
+    //             + "ORDER BY p.dibuat DESC LIMIT 1";
+    //     try (Connection c = DBHelper.getConnection();
+    //          PreparedStatement ps = c.prepareStatement(sql)) {
+    //         if (pelangganId != null) {
+    //             ps.setString(1, pelangganId);
+    //         }
+    //         try (ResultSet rs = ps.executeQuery()) {
+    //             while (rs.next()) {
+    //                 daftar.add(new ItemPesanan(
+    //                         rs.getString("id"),
+    //                         rs.getString("kode"),
+    //                         rs.getString("pelanggan"),
+    //                         rs.getString("layanan")));
+    //             }
+    //         }
+    //     } catch (Exception e) {
+    //         e.printStackTrace();
+    //     }
+    //     return daftar;
+    // }
