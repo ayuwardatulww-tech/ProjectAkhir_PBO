@@ -246,6 +246,14 @@ public class form_Kelola_Layanan {
                 JOptionPane.showMessageDialog(frame, pesan);
                 return;
             }
+            if (namaSudahAda(frame, txtNama.getText(), null)) {
+                wrnNama.setText("Layanan \"" + txtNama.getText().trim() + "\" sudah ada!");
+                txtNama.setBorder(borderField(MERAH));
+                txtNama.requestFocus();
+                JOptionPane.showMessageDialog(frame, "Layanan \"" + txtNama.getText().trim()
+                        + "\" sudah ada! Gunakan nama lain.", "Nama Duplikat", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
             if (simpan(frame, null, txtNama.getText(), txtHarga.getText(), txtDurasi.getText(),
                     txtHasil.getText(), txtMaks.getText(), txtPoin.getText(), chkAktif.isSelected())) {
                 JOptionPane.showMessageDialog(frame, "Layanan berhasil ditambahkan!");
@@ -304,6 +312,14 @@ public class form_Kelola_Layanan {
                     txtHasil.getText(), txtMaks.getText());
             if (pesan != null) {
                 JOptionPane.showMessageDialog(frame, pesan);
+                return;
+            }
+            if (namaSudahAda(frame, txtNama.getText(), selectedId)) {
+                wrnNama.setText("Layanan \"" + txtNama.getText().trim() + "\" sudah ada!");
+                txtNama.setBorder(borderField(MERAH));
+                txtNama.requestFocus();
+                JOptionPane.showMessageDialog(frame, "Layanan \"" + txtNama.getText().trim()
+                        + "\" sudah ada! Gunakan nama lain.", "Nama Duplikat", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             if (simpan(frame, selectedId, txtNama.getText(), txtHarga.getText(), txtDurasi.getText(),
@@ -417,6 +433,29 @@ public class form_Kelola_Layanan {
             JOptionPane.showMessageDialog(frame, "23505".equals(ex.getSQLState())
                     ? "Layanan sudah ada!" : "Gagal menyimpan: " + ex.getMessage());
             return false;
+        }
+    }
+
+    // True jika nama layanan sudah dipakai layanan lain (tidak peduli huruf besar/kecil
+    // dan spasi berlebih). idDiedit = id yang sedang diedit agar tidak dianggap bentrok
+    // dengan dirinya sendiri; isi null saat menambah baru.
+    static boolean namaSudahAda(JFrame frame, String nama, String idDiedit) {
+        String sql = "SELECT 1 FROM layanan "
+                + "WHERE LOWER(regexp_replace(TRIM(nama), '\\s+', ' ', 'g')) "
+                + "= LOWER(regexp_replace(TRIM(?), '\\s+', ' ', 'g'))"
+                + (idDiedit != null ? " AND id <> ?" : "");
+        try (Connection c = DBHelper.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, nama);
+            if (idDiedit != null) {
+                ps.setString(2, idDiedit);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(frame, "Gagal memeriksa nama layanan: " + ex.getMessage());
+            return true; // jika gagal memeriksa, jangan lanjut menyimpan
         }
     }
 
