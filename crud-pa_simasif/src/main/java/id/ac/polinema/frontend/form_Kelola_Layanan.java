@@ -607,8 +607,9 @@ public class form_Kelola_Layanan {
         }
         if (!nama.matches(".*\\p{L}.*")) {
             return "Nama Layanan tidak boleh hanya berisi angka, harus mengandung huruf!";
+        
         }
-
+        
         // Harga
         if (harga.trim().isEmpty()) {
             return "Harga harus diisi!";
