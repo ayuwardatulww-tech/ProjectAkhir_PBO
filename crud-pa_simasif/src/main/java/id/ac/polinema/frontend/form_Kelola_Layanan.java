@@ -85,7 +85,7 @@ public class form_Kelola_Layanan {
         JLabel judul = new JLabel("Kelola Layanan");
         judul.setFont(new Font("Segoe UI", Font.BOLD, 26));
         judul.setForeground(BIRU);
-        JLabel subjudul = new JLabel("Tambah, ubah, atau hapus layanan studio");
+        JLabel subjudul = new JLabel("Tambah, ubah layanan studio");
         subjudul.setFont(FONT_ISI);
         subjudul.setForeground(TEKS_PUDAR);
         JPanel header = new JPanel(new BorderLayout(0, 4));
